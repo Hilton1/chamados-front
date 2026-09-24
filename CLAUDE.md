@@ -175,6 +175,7 @@ npm run dev                      # http://localhost:3000 (use -p 3100 se a porta
 ```
 
 - **Modo mock** (`NEXT_PUBLIC_MOCK=true`, padrão do `.env.example`): sem Clerk nem API. Qualquer login entra; o **menu do usuário** troca o perfil. Dados em memória, reiniciam ao recarregar. **Ignorado em build de produção** (`lib/env.ts`).
+- **Demonstração publicada** (`NEXT_PUBLIC_DEMO=true`): a única forma de ligar o mock em **produção**, para mostrar as telas à PO (ex.: Vercel) sem Clerk nem API. Aparece a faixa "Modo demonstração" e qualquer um com o link entra sem login, então só com dados fictícios. Na Vercel: defina apenas `NEXT_PUBLIC_DEMO=true` (não precisa das chaves do Clerk nem da API) e **remova** `NEXT_PUBLIC_MOCK`. Trocar para o modo real depois = apagar `NEXT_PUBLIC_DEMO`, cadastrar as chaves do Clerk e **fazer um novo deploy**.
 - **Modo real:** `NEXT_PUBLIC_MOCK=false`, chaves do Clerk e API do `back` no ar.
 - O mapa precisa de internet (embed do OpenStreetMap), inclusive no mock.
 - Comandos: `npm run lint`, `npx tsc --noEmit`, `npm run build`.

@@ -17,6 +17,7 @@ import {
 } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { IS_DEMO } from "@/lib/env";
 
 const schema = z.object({
   email: z.email("Informe um e-mail válido."),
@@ -68,6 +69,12 @@ export function SignInForm() {
   return (
     <>
       <AuthHeading title="Entrar" subtitle="Use seu e-mail e senha, ou entre com a conta Google." />
+
+      {IS_DEMO && (
+        <p className="mb-5 rounded-control bg-accent-soft px-3.5 py-2.5 text-sm">
+          Demonstração: entre com qualquer e-mail e senha, ou toque em “Continuar com Google”.
+        </p>
+      )}
 
       <GoogleButton
         loading={googleCarregando}

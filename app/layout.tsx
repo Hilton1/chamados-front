@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Geist, Geist_Mono } from "next/font/google";
+import { DemoBanner } from "@/components/demo-banner";
 import { ApiAuthBridge, QueryProvider } from "@/components/providers";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { IS_MOCK } from "@/lib/env";
@@ -21,7 +22,12 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const app = <QueryProvider>{children}</QueryProvider>;
+  const app = (
+    <QueryProvider>
+      <DemoBanner />
+      {children}
+    </QueryProvider>
+  );
   return (
     <html lang="pt-BR" className={`${geist.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-dvh">
