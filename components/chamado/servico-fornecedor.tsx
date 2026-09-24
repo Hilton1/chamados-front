@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { PropostaTag, STATUS_LABEL } from "@/components/chamado/badges";
+import { EnviarComprovacao, ListaArquivos } from "@/components/chamado/comprovacoes";
+import { LinhaDoTempo } from "@/components/chamado/linha-do-tempo";
+import { Mapa } from "@/components/mapa";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/ui/card";
+import { formatBRL, formatDataHora, formatDuracao } from "@/lib/format";
+import { useChamado } from "@/lib/queries";
+
+/** Visão do fornecedor sobre um serviço que ele ganhou: endereço, dados da proposta e comprovação. */
+export function ServicoFornecedor({ id }: { id: string }) {
+  const { data: c, isLoading } = useChamado(id);
+
+  if (isLoading) return <Skeleton className="h-64" />;
+
+  const p = c?.minhaProposta;
+  if (!c || !p || p.status !== "ACEITA")
+    return (
+      <EmptyState
+        title="Este serviço ainda não foi aprovado para você"
+        description="O endereço completo e o envio de comprovação ficam disponíveis depois da aprovação."
+        action={<Link href="/propostas" className={buttonVariants()}>Voltar às propostas</Link>}
+      />
+    );
+
+  const podeComprovar = c.status === "EM_EXECUCAO" || c.status === "CONCLUIDO";
+
+  return (
+    <>
+      <Link href="/propostas" className="mb-4 inline-flex h-9 items-center rounded-full bg-brand-100 px-3.5 text-sm font-medium text-ink hover:bg-brand-50">← Minhas propostas</Link>
+
+      <header className="mb-6 border-b border-line pb-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-mono text-sm text-ink-soft">#{c.numero}</span>
+          <PropostaTag status={p.status} />
+          <span className="text-xs text-ink-soft">Chamado: {STATUS_LABEL[c.status].toLowerCase()}</span>
+        </div>
+        <h1 className="mt-3 max-w-3xl text-[1.65rem] leading-tight sm:text-4xl">{c.titulo}</h1>
+        <p className="mt-2 text-sm text-ink-soft">{c.categoria.nome} · {c.local} · {c.condominio.nome}</p>
+      </header>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <aside className="order-first space-y-6 lg:order-last">
+          <Card>
+            <CardHeader title="Sua proposta aprovada" />
+            <CardBody>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dt className="text-ink-soft">Valor</dt><dd className="font-num font-semibold">{formatBRL(p.valor)}</dd>
+                <dt className="text-ink-soft">Começa em</dt><dd className="font-num">{formatDataHora(p.disponivelEm)}</dd>
+                <dt className="text-ink-soft">Execução</dt><dd className="font-num">{formatDuracao(p.tempoExecucaoHoras)}</dd>
+              </dl>
+              <p className="mt-3 text-sm text-ink-soft">O condomínio vai falar com você pelo WhatsApp cadastrado.</p>
+            </CardBody>
+          </Card>
+        </aside>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Onde fica" />
+            <CardBody>
+              {c.localizacao && <Mapa loc={c.localizacao} />}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="O que precisa ser feito" />
+            <CardBody>
+              <p className="whitespace-pre-line leading-relaxed">{c.descricao}</p>
+            </CardBody>
+          </Card>
+
+          {podeComprovar && (
+            <Card>
+              <CardHeader title="Comprovação do serviço" />
+              <CardBody className="space-y-5">
+                <ListaArquivos anexos={c.comprovacoes} />
+                <div className="border-t border-line pt-4">
+                  <p className="mb-3 text-sm font-medium">Enviar fotos ou arquivos</p>
+                  <EnviarComprovacao chamadoId={c.id} />
+                </div>
+              </CardBody>
+            </Card>
+          )}
+
+          {c.eventos.length > 0 && (
+            <Card>
+              <CardHeader title="Histórico" />
+              <CardBody><LinhaDoTempo eventos={c.eventos} /></CardBody>
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+.vercel/
+coverage/
+*.log
+next-env.d.ts
+.DS_Store
+
+# Referências visuais baixadas na pesquisa de UI (63 MB)
+docs/referencias/

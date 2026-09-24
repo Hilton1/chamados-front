@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de design — direção "Grafite + limão".
+ * Neutros frios, uma única cor de destaque (limão, só como preenchimento com texto grafite) e cores de
+ * situação que não competem com a marca. As telas usam só estes nomes (bg-canvas, text-ink-soft,
+ * rounded-card, bg-accent...), então trocar a identidade é editar este bloco.
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-canvas: #f5f6f7;
+  --color-surface: #ffffff;
+  --color-line: #e2e5e9;
+  --color-ink: #0e1116;
+  --color-ink-soft: #59616b;
+
+  /* marca = grafite */
+  --color-brand-50: #f1f3f5;
+  --color-brand-100: #e5e8ec;
+  --color-brand-500: #3a4149;
+  --color-brand-600: #0e1116;
+  --color-brand-700: #1c2128;
+  --color-brand-900: #0e1116;
+  --color-on-brand: #ffffff;
+
+  /* destaque: limão. Sempre preenchimento, com texto grafite por cima (nunca como cor de texto). */
+  --color-accent: #c8f31d;
+  --color-accent-soft: #eefbc2;
+
+  /* situações e alerta */
+  --color-urgent: #c7322b;
+  --color-st-aberto: #1b5fd1;
+  --color-st-espera: #9a5b00;
+  --color-st-exec: #087680;
+  --color-st-ok: #177a3c;
+  --color-st-cancel: #5b636e;
+
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-tag: 6px;
+}
+
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Números de valores, datas e prazos: tabulares, para alinhar em colunas */
+.font-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Evita zoom automático do iOS ao focar campos */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+
+@media (min-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 0.875rem;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* Rolagem horizontal sem barra (chips e carrossel no celular) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
