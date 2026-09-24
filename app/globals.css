@@ -43,50 +43,76 @@
   --radius-tag: 6px;
 }
 
-html {
-  color-scheme: light;
-  -webkit-tap-highlight-color: transparent;
-}
+/*
+ * Estilos globais dentro de @layer base: assim os utilitários do Tailwind (focus:outline-none,
+ * text-base, font-bold...) continuam vencendo. Regras soltas, fora de camada, vencem os utilitários.
+ */
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
 
-h1,
-h2,
-h3,
-.font-display {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  /* Evita zoom automático do iOS ao focar campos */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+
+  @media (min-width: 768px) {
+    input,
+    select,
+    textarea {
+      font-size: 0.875rem;
+    }
+  }
+
+  /* O Tailwind v4 zera o cursor dos botões; devolvemos o "pointer" onde há ação. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="radio"],
+  [role="tab"],
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="file"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Anel de foco só para navegação por teclado; campos de texto têm o próprio (borda + anel). */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
 }
 
 /* Números de valores, datas e prazos: tabulares, para alinhar em colunas */
 .font-num {
   font-variant-numeric: tabular-nums;
-}
-
-/* Evita zoom automático do iOS ao focar campos */
-input,
-select,
-textarea {
-  font-size: max(16px, 1em);
-}
-
-@media (min-width: 768px) {
-  input,
-  select,
-  textarea {
-    font-size: 0.875rem;
-  }
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
 }
 
 /* Rolagem horizontal sem barra (chips e carrossel no celular) */

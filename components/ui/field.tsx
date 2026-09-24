@@ -60,7 +60,7 @@ export function Field({
         <div
           className={cn(
             "rounded-control border border-ink/15 bg-surface px-3.5 pb-1 pt-2 transition-colors focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10",
-            error && "border-urgent focus-within:border-urgent",
+            error && "border-urgent focus-within:border-urgent focus-within:ring-urgent/10",
             "[&_input]:h-8 [&_input]:border-0 [&_input]:bg-transparent [&_input]:p-0 [&_input]:text-base [&_input]:font-medium [&_input]:ring-0 [&_input]:focus:ring-0",
             "[&_select]:h-8 [&_select]:border-0 [&_select]:bg-transparent [&_select]:p-0 [&_select]:pr-8 [&_select]:text-base [&_select]:font-medium [&_select]:ring-0 [&_select]:focus:ring-0",
             "[&_textarea]:min-h-20 [&_textarea]:border-0 [&_textarea]:bg-transparent [&_textarea]:p-0 [&_textarea]:pt-0.5 [&_textarea]:text-base [&_textarea]:ring-0 [&_textarea]:focus:ring-0",

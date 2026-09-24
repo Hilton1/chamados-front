@@ -69,7 +69,7 @@ export function ConfirmButton({
       <dialog
         ref={ref}
         onClick={(e) => e.target === ref.current && ref.current?.close()}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-[20px] border-0 bg-surface p-0 text-ink backdrop:bg-ink/40 md:inset-auto md:m-auto md:w-[26rem] md:rounded-card"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-[20px] border-0 bg-surface p-0 text-ink backdrop:bg-ink/40 md:inset-0 md:m-auto md:h-fit md:w-[26rem] md:rounded-card"
       >
         <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" aria-hidden />
