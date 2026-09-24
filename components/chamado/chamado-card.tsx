@@ -26,22 +26,27 @@ export function ChamadoCard({ chamado: c, mostrarCondominio }: { chamado: Chamad
   const local = mostrarCondominio ? `${c.condominio.nome}, ${c.local}` : c.local;
   const propostas = c.totalPropostas === 0 ? "aguardando propostas" : `${c.totalPropostas} ${c.totalPropostas === 1 ? "proposta recebida" : "propostas recebidas"}`;
 
+  // O layout responde à largura do próprio card (container query), não da tela: no painel a coluna é
+  // mais estreita que na lista, e no tablet o card precisa empilhar mesmo com a tela "grande".
   return (
+    <div className="@container">
     <article
       className={cn(
-        "relative flex flex-col gap-4 rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink/30 md:flex-row md:items-center md:gap-8 md:p-6",
+        "relative flex flex-col gap-4 rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink/30 @2xl:flex-row @2xl:items-center @2xl:gap-8 @2xl:p-6",
         (encerrado || semPropostas) && "opacity-75",
       )}
     >
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {c.urgencia === "URGENTE" ? (
-            <UrgenciaTag urgencia="URGENTE" />
-          ) : (
-            <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold leading-4 text-ink-soft">Normal</span>
-          )}
+          <div className="flex items-center gap-3">
+            {c.urgencia === "URGENTE" ? (
+              <UrgenciaTag urgencia="URGENTE" />
+            ) : (
+              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold leading-4 text-ink-soft">Normal</span>
+            )}
+            {c.status !== "ABERTO" && <StatusTag status={c.status} />}
+          </div>
           <span className="text-sm text-ink-soft">{c.categoria.nome} · {local}</span>
-          {c.status !== "ABERTO" && <StatusTag status={c.status} />}
         </div>
         {/* O link do título cobre o card inteiro; o botão da direita fica acima dele */}
         <h3 className="text-lg font-semibold leading-snug">
@@ -53,8 +58,8 @@ export function ChamadoCard({ chamado: c, mostrarCondominio }: { chamado: Chamad
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-5 border-t border-line pt-4 md:shrink-0 md:border-0 md:pt-0">
-        <div className="md:text-right">
+      <div className="flex items-center justify-between gap-5 border-t border-line pt-4 @2xl:shrink-0 @2xl:border-0 @2xl:pt-0">
+        <div className="@2xl:text-right">
           <p className="text-xs text-ink-soft">{v?.rotulo ?? "Menor valor"}</p>
           <p className={cn("font-num text-2xl font-semibold tracking-tight", !v && "text-ink-soft")}>{v ? formatBRLCompacto(v.valor) : "—"}</p>
         </div>
@@ -67,5 +72,6 @@ export function ChamadoCard({ chamado: c, mostrarCondominio }: { chamado: Chamad
         )}
       </div>
     </article>
+    </div>
   );
 }

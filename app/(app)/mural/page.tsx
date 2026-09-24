@@ -1,29 +1,51 @@
 "use client";
 
-import { MuralCard } from "@/components/chamado/mural-card";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/card";
-import { useMural } from "@/lib/queries";
+import { useMe } from "@/components/app-shell/me-gate";
+import { MuralItem } from "@/components/chamado/mural-item";
+import { EmptyState, Skeleton } from "@/components/ui/card";
+import { saudacao } from "@/lib/format";
+import { useCategorias, useMural } from "@/lib/queries";
 
+/** Mural do fornecedor (layout aprovado pela PO): faixa de saudação com as especialidades e cards bem espaçados. */
 export default function MuralPage() {
+  const me = useMe();
   const { data, isLoading } = useMural();
-  const urgentes = (data ?? []).filter((c) => c.urgencia === "URGENTE").length;
+  const { data: categorias = [] } = useCategorias();
+  const minhas = categorias.filter((c) => me.fornecedor?.categoriaIds.includes(c.id));
+  const total = data?.length ?? 0;
+
   return (
-    <>
-      <PageHeader
-        title="Mural de chamados"
-        description={isLoading ? undefined : data && data.length > 0 ? `${data.length} ${data.length === 1 ? "chamado aberto" : "chamados abertos"} nas suas especialidades${urgentes ? `, ${urgentes} urgente${urgentes > 1 ? "s" : ""}` : ""}.` : undefined}
-      />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="mx-auto max-w-4xl">
+      <header className="rounded-card bg-ink p-5 text-on-brand sm:p-6">
+        <p className="text-sm text-on-brand/60">{saudacao()},</p>
+        <h1 className="mt-0.5 text-2xl">{me.nome}</h1>
+        {minhas.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {minhas.map((c, i) => (
+              <span key={c.id} className={i === 0 ? "rounded-full bg-on-brand/15 px-3 py-1 text-xs font-medium" : "rounded-full bg-on-brand/10 px-3 py-1 text-xs text-on-brand/70"}>
+                {c.nome}
+              </span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div className="mb-4 mt-8 flex items-baseline justify-between gap-3">
+        <h2 className="text-2xl">Chamados abertos</h2>
+        {!isLoading && <span className="text-sm text-ink-soft">{total} na sua área</span>}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
         {isLoading ? (
-          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-72" />)
-        ) : data && data.length > 0 ? (
-          data.map((c) => <MuralCard key={c.id} chamado={c} />)
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44" />)
+        ) : total > 0 ? (
+          data!.map((c) => <MuralItem key={c.id} chamado={c} />)
         ) : (
-          <div className="sm:col-span-2 xl:col-span-3">
+          <div className="md:col-span-2">
             <EmptyState title="Nenhum chamado aberto agora" description="Quando surgir um serviço nas suas especialidades, ele aparece aqui." />
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

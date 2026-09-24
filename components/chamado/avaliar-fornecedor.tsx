@@ -61,7 +61,7 @@ export function AvaliarFornecedor({ id }: { id: string }) {
         <p className="mt-2 text-[15px] text-ink-soft">{c.titulo} · {c.condominio.nome}, {c.local}</p>
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,1fr)_16.5rem] md:items-start">
         <section className="space-y-6 rounded-card border border-line bg-surface p-5 sm:p-7">
           <div className="flex items-center gap-3.5">
             <div className="grid size-11 place-items-center rounded-control bg-brand-100 text-sm font-semibold">{iniciais(f.razaoSocial)}</div>

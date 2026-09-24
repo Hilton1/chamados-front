@@ -3,7 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useMe } from "@/components/app-shell/me-gate";
-import { Nota, PropostaTag, UrgenciaTag } from "@/components/chamado/badges";
+import { PropostaTag, UrgenciaTag } from "@/components/chamado/badges";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/extras";
@@ -122,7 +122,7 @@ export function CompararPropostas({ id }: { id: string }) {
       {props.length === 0 ? (
         <EmptyState title="Nenhuma proposta ainda" description="Os fornecedores da categoria já veem este chamado no mural." />
       ) : (
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] md:gap-4 md:overflow-visible md:px-0">
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] md:gap-4 md:overflow-visible md:px-0">
           {props.map((p) => {
             const selos = (Object.keys(ganha) as Selo[]).filter((s) => ganha[s] === p.id);
             const semHistorico = p.fornecedor.totalAvaliacoes === 0;

@@ -1,30 +1,21 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { STATUS_LABEL, StatusTag, UrgenciaTag } from "@/components/chamado/badges";
 import { ListaArquivos } from "@/components/chamado/comprovacoes";
 import { LinhaDoTempo } from "@/components/chamado/linha-do-tempo";
-import { PropostasComparacao } from "@/components/chamado/propostas-comparacao";
 import { Mapa } from "@/components/mapa";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/ui/card";
-import { BarraAcao, ConfirmButton, StarsDisplay, StarsInput } from "@/components/ui/extras";
-import { Textarea } from "@/components/ui/field";
-import { formatBRL, formatDataHora, tempoRelativo } from "@/lib/format";
-import { acoesChamado } from "@/lib/perfil";
+import { BarraAcao, ConfirmButton, StarsDisplay } from "@/components/ui/extras";
+import { formatBRLCompacto, formatDataHora, formatDispCurta, tempoRelativo } from "@/lib/format";
+import { acoesChamado, valorDestaque } from "@/lib/perfil";
 import { useChamado } from "@/lib/queries";
-import {
-  aprovarProposta,
-  avaliarChamado,
-  cancelarChamado,
-  concluirChamado,
-  getWhatsappUrl,
-  indicarProposta,
-} from "@/lib/services";
+import { getWhatsappUrl } from "@/lib/services";
+import { useAcoes } from "@/lib/use-acoes";
 import { cn } from "@/lib/utils";
 import type { Chamado, StatusChamado } from "@/types";
 
@@ -45,21 +36,6 @@ function Etapas({ status }: { status: StatusChamado }) {
         <span className="font-num text-ink-soft">Etapa {atual} de {ETAPAS.length}</span>
         <span className="font-medium"> · {STATUS_LABEL[status]}</span>
       </p>
-    </div>
-  );
-}
-
-function AvaliarForm({ onSubmit, loading }: { onSubmit: (nota: number, comentario?: string) => void; loading: boolean }) {
-  const [nota, setNota] = useState(0);
-  const [comentario, setComentario] = useState("");
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-ink-soft">Como foi o serviço? Sua nota ajuda outros síndicos a escolher.</p>
-      <StarsInput value={nota} onChange={setNota} />
-      <Textarea value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Comentário (opcional)" className="min-h-20" />
-      <Button className="w-full" disabled={nota === 0} loading={loading} onClick={() => onSubmit(nota, comentario.trim() || undefined)}>
-        Enviar avaliação
-      </Button>
     </div>
   );
 }
@@ -114,7 +90,11 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
               Marcar como concluído
             </ConfirmButton>
           )}
-          {a.avaliar && <AvaliarForm loading={ir.avaliar.isPending} onSubmit={(n, t) => ir.avaliar.mutate({ nota: n, comentario: t })} />}
+          {a.avaliar && (
+            <Link href={`/chamados/${c.id}/avaliar`} className={cn(buttonVariants({ variant: "accent", size: "lg" }), "w-full")}>
+              Avaliar fornecedor
+            </Link>
+          )}
           {c.avaliacao && (
             <div className="space-y-1.5">
               <p className="text-sm font-medium">Sua avaliação</p>
@@ -139,24 +119,6 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
       </CardBody>
     </Card>
   );
-}
-
-function useAcoes(id: string) {
-  const qc = useQueryClient();
-  const refrescar = (novo: Chamado) => {
-    qc.setQueryData(["chamado", id], novo);
-    qc.invalidateQueries({ queryKey: ["chamados"] });
-  };
-  return {
-    indicar: useMutation({ mutationFn: (pid: string) => indicarProposta(id, pid), onSuccess: refrescar }),
-    aprovar: useMutation({ mutationFn: (pid: string) => aprovarProposta(id, pid), onSuccess: refrescar }),
-    concluir: useMutation({ mutationFn: () => concluirChamado(id), onSuccess: refrescar }),
-    cancelar: useMutation({ mutationFn: () => cancelarChamado(id), onSuccess: refrescar }),
-    avaliar: useMutation({
-      mutationFn: (v: { nota: number; comentario?: string }) => avaliarChamado(id, v.nota, v.comentario),
-      onSuccess: refrescar,
-    }),
-  };
 }
 
 const Secao = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
@@ -192,7 +154,6 @@ export function ChamadoDetalhe({ id }: { id: string }) {
     );
 
   const a = acoesChamado(me, c);
-  const carregandoId = ir.indicar.isPending ? ir.indicar.variables : ir.aprovar.isPending ? ir.aprovar.variables : undefined;
   const erroAcao = ir.indicar.error ?? ir.aprovar.error ?? ir.concluir.error ?? ir.cancelar.error ?? ir.avaliar.error;
 
   const indicada = c.propostas.find((p) => p.status === "INDICADA");
@@ -253,15 +214,34 @@ export function ChamadoDetalhe({ id }: { id: string }) {
 
           {a.verPropostas && (
             <Secao titulo={`Propostas (${c.propostas.length})`}>
-              <PropostasComparacao
-                propostas={c.propostas}
-                alertaPoucas={c.status === "ABERTO" && c.propostas.length < 3}
-                podeIndicar={a.indicar}
-                podeAprovar={a.aprovar}
-                carregandoId={carregandoId}
-                onIndicar={(pid) => ir.indicar.mutate(pid)}
-                onAprovar={(pid) => ir.aprovar.mutate(pid)}
-              />
+              {c.propostas.length === 0 ? (
+                <p className="text-sm text-ink-soft">Nenhuma proposta ainda. Os fornecedores da categoria já veem este chamado no mural.</p>
+              ) : (
+                <div className="space-y-4">
+                  {c.status === "ABERTO" && c.propostas.length < 3 && (
+                    <p role="status" className="rounded-control bg-st-espera/10 px-3.5 py-2.5 text-sm text-st-espera">
+                      Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Este chamado tem <span className="font-num">{c.propostas.length}</span>.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex gap-8">
+                      {(() => {
+                        const v = valorDestaque(c);
+                        const cedo = [...c.propostas].filter((p) => p.status !== "CANCELADA" && p.status !== "RECUSADA").sort((x, y) => +new Date(x.disponivelEm) - +new Date(y.disponivelEm))[0];
+                        return (
+                          <>
+                            {v && <div><p className="text-xs text-ink-soft">{v.rotulo}</p><p className="font-num text-2xl font-semibold tracking-tight">{formatBRLCompacto(v.valor)}</p></div>}
+                            {cedo && <div><p className="text-xs text-ink-soft">Disponível mais cedo</p><p className="font-num text-2xl font-semibold tracking-tight">{formatDispCurta(cedo.disponivelEm)}</p></div>}
+                          </>
+                        );
+                      })()}
+                    </div>
+                    <Link href={`/chamados/${c.id}/comparar`} className={buttonVariants({ variant: "accent", size: "lg" })}>
+                      {a.aprovar ? "Revisar proposta" : "Comparar propostas"}
+                    </Link>
+                  </div>
+                </div>
+              )}
             </Secao>
           )}
 
@@ -291,8 +271,15 @@ export function ChamadoDetalhe({ id }: { id: string }) {
             confirmLabel="Sim, aprovar"
             onConfirm={() => ir.aprovar.mutate(indicada.id)}
           >
-            Aprovar · {formatBRL(indicada.valor)}
+            Aprovar · {formatBRLCompacto(indicada.valor)}
           </ConfirmButton>
+        </BarraAcao>
+      )}
+      {a.avaliar && (
+        <BarraAcao>
+          <Link href={`/chamados/${c.id}/avaliar`} className={cn(buttonVariants({ variant: "accent", size: "xl" }), "w-full")}>
+            Avaliar fornecedor
+          </Link>
         </BarraAcao>
       )}
       {a.whatsapp && (

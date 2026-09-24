@@ -34,7 +34,7 @@ export function StarsInput({ value, onChange }: { value: number; onChange: (n: n
             className={cn(
               "grid size-12 place-items-center rounded-control bg-surface text-2xl leading-none transition-colors hover:bg-brand-50",
               value === n ? "border-2 border-ink" : "border border-ink/15",
-              n <= value ? "text-st-espera" : "text-line",
+              n <= value ? "text-st-espera" : "text-ink-soft/35",
             )}
           >
             {ESTRELA}

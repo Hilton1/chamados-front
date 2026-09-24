@@ -47,10 +47,21 @@ Escolhida após 3 rodadas (a versão bege/serifada foi reprovada por parecer ant
 - **Formulários no celular:** campo em caixa, rótulo pequeno em cima e valor grande embaixo (`<Field box>`, QuintoAndar).
 - **Ação principal fixa no rodapé** no celular (`<BarraAcao>`), acima da barra de navegação: "Aprovar · R$ …", "Enviar proposta", "Continuar", "Falar no WhatsApp" (QuintoAndar).
 - **Confirmações em bottom sheet** no celular e janela centralizada no desktop (`<ConfirmButton>` sobre `<dialog>` nativo; Airbnb).
-- **Mural** em cartões com área de foto em cima, prazo e nº de propostas embaixo (Airbnb).
-- **Propostas:** grade lado a lado no desktop (Catalyst/Attio); **carrossel horizontal** no celular. Melhor critério = selo limão + célula com tom de limão.
 - **Novo chamado:** blocos de tipo de serviço com ícone (Uber/Thumbtack), urgência em controle segmentado, 2 passos.
 - **Painel:** resumo em chips clicáveis que levam à lista já filtrada (`/chamados?aba=urgentes`), fila "Precisa de você agora" e avisos; sem faixa de KPIs.
+
+### Layout aprovado pela PO (canvas de telas)
+A PO aprovou um canvas de telas ([artifact](https://claude.ai/artifact/XN8fwzJNZbvvkdsMRtrLX7), criado em 17/09, **antes da entrevista**). Adotamos o **layout** dele — cores e fontes seguem as nossas —, e o que não foi portado está registrado abaixo.
+
+| Tela do canvas | Onde está | Como ficou |
+|---|---|---|
+| Chamados abertos | `/chamados` e painel `/` | **Cards** (`ChamadoCard`): urgência + local, título, "aberto há … · N propostas", **menor valor** e botão **Comparar** à direita; sem propostas = card apagado com "Sem propostas". Busca + filtro de situação + chips de categoria, **paginação de 5 em 5** (`Paginacao`). Sem tabelas e sem faixas |
+| Comparar propostas | `/chamados/[id]/comparar` | Uma **coluna-cartão por fornecedor**: selos (Melhor custo · Mais rápido · Melhor nota · Sem histórico), nota e nº de serviços, valor, disponível, execução e botão. Melhor custo com borda grafite. Banner escuro do WhatsApp no fim. No celular vira carrossel |
+| Avaliar fornecedor | `/chamados/[id]/avaliar` | Formulário à esquerda (5 quadrados de estrela, comentário) e **painel escuro** à direita com o **histórico do fornecedor** (média, serviços por categoria, prazo cumprido, último serviço) |
+| Mural do fornecedor | `/mural` | Faixa escura de saudação com as especialidades, título "Chamados abertos · N na sua área" e cards espaçados (urgência + "há X", título, local, rodapé com propostas e "Enviar proposta ›") |
+| Enviar proposta | `/mural/[id]` | **Não alterada** (a PO pediu para manter) |
+
+Não portado do canvas, por decisão pendente: nome **"Meridiano"** (usamos "Chamados" provisório); aviso "você recebe um aviso quando abrir um chamado" (a v1 não tem notificações); nome do condomínio e bloco no mural (o fornecedor só vê bairro/cidade até ser aprovado); raio "Maceió · 15 km"; "Aceitar proposta" direto pela empresa (aqui a administradora **indica** e o síndico **aprova**); faixas de tempo de execução na proposta (fica como estava).
 
 ### Regras
 - Cores **sempre por token** (`bg-accent`, `text-ink-soft`, `border-line`, `rounded-card`…), nunca `slate-*`/`indigo-*` etc.
@@ -69,23 +80,25 @@ Tudo com dados **mock** (a API ainda não existe):
 | Criar conta (+ código por e-mail, Google) | `/cadastro` | público | ✅ |
 | Retorno do Google | `/sso-callback` | público | ✅ |
 | Cadastro de fornecedor | `/cadastro/fornecedor` | usuário Clerk sem perfil | ✅ |
-| Painel: chips de resumo, "Precisa de você agora", "Acompanhando", avisos | `/` | ADMIN, SINDICO, FISCAL, ZELADOR | ✅ |
-| Lista de chamados: busca, filtros em pílula com contagem, faixas por situação | `/chamados` | idem | ✅ |
+| Painel: chips de resumo, cards de "Precisa de você agora" e "Acompanhando", avisos | `/` | ADMIN, SINDICO, FISCAL, ZELADOR | ✅ |
+| Lista de chamados em **cards**, busca, situação, categoria e **paginação** | `/chamados` | idem | ✅ |
+| **Comparar propostas** (cartão por fornecedor) | `/chamados/[id]/comparar` | ADMIN, SINDICO | ✅ |
+| **Avaliar fornecedor** (com histórico) | `/chamados/[id]/avaliar` | ADMIN, SINDICO | ✅ |
 | Novo chamado em **2 passos** (blocos de tipo de serviço → onde e foto), mapa do condomínio | `/chamados/novo` | idem (zelador só limpeza; TI só admin) | ✅ |
-| Detalhe: andamento, **mapa**, comparação de propostas, **comprovação**, **histórico** | `/chamados/[id]` | idem | ✅ |
-| Mural (cartões com miniatura, selo "Novo") | `/mural` | FORNECEDOR | ✅ |
+| Detalhe: andamento, **mapa**, resumo das propostas (leva a Comparar), **comprovação**, **histórico** | `/chamados/[id]` | idem | ✅ |
+| Mural (saudação + cards espaçados, selo "Novo") | `/mural` | FORNECEDOR | ✅ |
 | Detalhe do mural: enviar/editar/cancelar proposta + mapa **aproximado** | `/mural/[id]` | FORNECEDOR | ✅ |
 | Minhas propostas (em andamento / aguardando decisão / encerradas) | `/propostas` | FORNECEDOR | ✅ |
 | Serviço aprovado: endereço com mapa exato, Google Maps/Waze, **enviar comprovação** | `/propostas/[id]` | FORNECEDOR aprovado | ✅ |
 | Fornecedores, Usuários, Condomínios | `/fornecedores`, `/admin/*` | — | ⏳ placeholder |
 
-Pendências conhecidas: **"esqueci minha senha"** (`resetPasswordEmailCode` do Clerk), login por código de e-mail (opcional), telas de administração, exibição real das fotos (hoje hachurado "foto N"; virão como URLs assinadas), tela de avaliações do fornecedor, modo escuro (opcional).
+Pendências conhecidas: **paginação no servidor** (hoje é feita no cliente sobre a lista já filtrada; a API deve aceitar `page`/`pageSize` e devolver `total`), **"esqueci minha senha"** (`resetPasswordEmailCode` do Clerk), login por código de e-mail (opcional), telas de administração, exibição real das fotos (hoje hachurado "foto N"; virão como URLs assinadas), tela de avaliações do fornecedor, modo escuro (opcional).
 
 Ações no detalhe do chamado, por perfil e status (regra em `acoesChamado` em [lib/perfil.ts](lib/perfil.ts)):
 - `ABERTO`: ADMIN **indica** uma proposta; ADMIN/SINDICO cancelam.
-- `AGUARDANDO_APROVACAO`: SINDICO **aprova** (independe do valor).
+- `AGUARDANDO_APROVACAO`: SINDICO **aprova** (independe do valor), pela tela de Comparar ou pela barra fixa do celular.
 - `EM_EXECUCAO`: **"Falar no WhatsApp"** (link `wa.me` de `GET /chamados/:id/whatsapp`; quem envia é o usuário); ADMIN/SINDICO **concluem**. O fornecedor aprovado pode **enviar comprovação** (opcional).
-- `CONCLUIDO`: ADMIN/SINDICO **avaliam** com **uma nota geral 1–5** + comentário.
+- `CONCLUIDO`: ADMIN/SINDICO **avaliam** (botão leva à tela de avaliação): **uma nota geral 1–5** + comentário.
 
 ## 5. Estrutura
 
@@ -100,10 +113,11 @@ components/
   ui/                         # button (accent/primary/…), field (Input/Select/Textarea/Field box), card (+PageHeader, SectionLabel), extras (ConfirmButton sheet, BarraAcao, estrelas)
   app-shell/                  # shell.tsx (sidebar, bottom nav, menu), me-gate.tsx (useMe)
   auth/                       # parts, flows (Clerk/mock), sign-in/up, cadastro fornecedor
-  chamado/                    # badges (tags), chamado-row (lista), mural-card, chamado-detalhe,
-                              # propostas-comparacao, linha-do-tempo, comprovacoes, mural-detalhe, servico-fornecedor
+  chamado/                    # badges, chamado-card (lista), mural-item, chamado-detalhe, comparar-propostas,
+                              # avaliar-fornecedor, linha-do-tempo, comprovacoes, mural-detalhe, servico-fornecedor
   mapa.tsx                    # embed OpenStreetMap (EXATA/APROXIMADA)
 lib/
+  use-acoes.ts                # mutações do chamado (indicar, aprovar, concluir, cancelar, avaliar)
   services.ts                 # ÚNICO ponto de acesso a dados (mock ⇄ API)
   api.ts · mocks/store.ts · perfil.ts · queries.ts · format.ts · env.ts · brand.ts · utils.ts
 types/index.ts                # tipos espelhando a API
@@ -119,9 +133,9 @@ Mobile-first. Fornecedores e fiscais usam o celular; a administradora usa o comp
 
 | Largura | Navegação | Conteúdo |
 |---|---|---|
-| `< md` (celular) | Barra superior + **barra inferior** com botão central "+" limão (novo chamado) e **ação principal fixa** acima dela | Chamado = bloco empilhado; propostas em **carrossel**; filtros em pílula com rolagem horizontal |
-| `md` (tablet) | **Rail lateral só com ícones** | Lista vira **tabela**; propostas em **grade lado a lado** |
-| `lg+` (desktop) | **Sidebar completa** | Painel com coluna lateral de avisos; detalhe com painel de andamento fixo |
+| `< md` (celular) | Barra superior + **barra inferior** com botão central "+" limão (novo chamado) e **ação principal fixa** acima dela | Cards empilhados; propostas em **carrossel**; chips de categoria com rolagem horizontal |
+| `md` (tablet) | **Rail lateral só com ícones** | Card de chamado em linha (valor e botão à direita); propostas em **grade** |
+| `lg+` (desktop) | **Sidebar completa** | Painel com coluna lateral de avisos; detalhe com painel de andamento fixo; comparação com até 4 colunas |
 
 Regras: alvos de toque ≥ 44 px; campos com 16 px no celular (evita zoom do iOS); `viewport-fit=cover` + `env(safe-area-inset-*)` nas barras fixas; `min-h-dvh`; testar em 390, 820 e 1366 px de largura.
 
@@ -130,8 +144,8 @@ Regras: alvos de toque ≥ 44 px; campos com 16 px no celular (evita zoom do iOS
 - **Urgente = imediato:** selo vermelho "Urgente", borda lateral e ordenação no topo.
 - **Foto é opcional**, com incentivo no passo 2 do novo chamado. Validação no cliente: JPG/PNG, até 5 MB, máx. 6.
 - **Disponibilidade** obrigatória e visível na proposta e na comparação.
-- **Menos de 3 propostas:** aviso no painel, na lista ("faltam N para o mínimo") e no chamado.
-- **Comparação** destaca menor valor, mais cedo, mais rápido e melhor nota, sem esconder os números; campo vazio aparece como "não informou".
+- **Menos de 3 propostas:** aviso no painel, no card da lista ("faltam N para o mínimo"), no detalhe e na tela de comparar.
+- **Comparação** em cartões, com selos de melhor custo, mais rápido e melhor nota; fornecedor sem avaliações recebe o selo "Sem histórico".
 - **Privacidade (LGPD):** fornecedor vê só bairro/cidade e região aproximada antes de ser aprovado; avaliações não mostram o condomínio avaliador.
 - **Comprovação** (fotos/PDF, até 5 MB) é opcional e só existe para o fornecedor aprovado.
 - Ações irreversíveis (aprovar, cancelar, concluir) pedem confirmação em bottom sheet.

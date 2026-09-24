@@ -12,3 +12,4 @@ next-env.d.ts
 
 # Referências visuais baixadas na pesquisa de UI (63 MB)
 docs/referencias/
+*.tsbuildinfo

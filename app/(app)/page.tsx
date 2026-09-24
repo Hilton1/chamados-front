@@ -13,6 +13,9 @@ import { useChamados } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Chamado } from "@/types";
 
+const LIMITE_AGORA = 4;
+const LIMITE_ACOMPANHANDO = 3;
+
 const ativo = (c: Chamado) => c.status !== "CONCLUIDO" && c.status !== "CANCELADO";
 
 interface Aviso {
@@ -23,12 +26,13 @@ interface Aviso {
 
 /** Avisos sem bloquear nada: o que está parado ou abaixo do mínimo de propostas. */
 function avisosPara(perfil: string, chamados: Chamado[]): Aviso[] {
-  if (perfil !== "ADMIN" && perfil !== "SINDICO") return [];
+  // Quem gerencia propostas é a administradora; o síndico só decide o que chega a ele.
+  if (perfil !== "ADMIN") return [];
   const out: Aviso[] = [];
   for (const c of chamados) {
     if (c.status === "ABERTO" && c.totalPropostas < 3)
       out.push({ id: c.id, href: `/chamados/${c.id}`, texto: `#${c.numero} tem ${c.totalPropostas} de 3 propostas. Prazo ${tempoRelativo(c.prazoPropostasAte)}.` });
-    if (c.status === "AGUARDANDO_APROVACAO" && perfil === "ADMIN")
+    if (c.status === "AGUARDANDO_APROVACAO")
       out.push({ id: c.id, href: `/chamados/${c.id}`, texto: `#${c.numero} espera a decisão do síndico.` });
   }
   return out;
@@ -55,7 +59,7 @@ export default function PainelPage() {
       ? c.status === "AGUARDANDO_APROVACAO"
       : me.perfil === "ADMIN"
         ? (c.status === "ABERTO" && c.totalPropostas > 0) || c.urgencia === "URGENTE"
-        : c.urgencia === "URGENTE";
+        : false; // fiscal e zelador só acompanham o que abriram
   const agora = chamados.filter(pedeAcao);
   const acompanhando = chamados.filter((c) => !pedeAcao(c));
   const avisos = avisosPara(me.perfil, chamados);
@@ -109,19 +113,19 @@ export default function PainelPage() {
               <section>
                 <h2 className="mb-3 text-lg">{me.perfil === "SINDICO" ? "Esperando sua aprovação" : "Precisa de você agora"}</h2>
                 <div className="flex flex-col gap-3">
-                  {agora.slice(0, 4).map((c) => <ChamadoCard key={c.id} chamado={c} mostrarCondominio={me.condominios.length > 1} />)}
+                  {agora.slice(0, LIMITE_AGORA).map((c) => <ChamadoCard key={c.id} chamado={c} mostrarCondominio={me.condominios.length > 1} />)}
                 </div>
               </section>
             )}
             {acompanhando.length > 0 && (
               <section>
-                <h2 className="mb-3 text-lg">Acompanhando</h2>
+                <h2 className="mb-3 text-lg">{me.perfil === "FISCAL" || me.perfil === "ZELADOR" ? "Seus chamados em andamento" : "Acompanhando"}</h2>
                 <div className="flex flex-col gap-3">
-                  {acompanhando.slice(0, 3).map((c) => <ChamadoCard key={c.id} chamado={c} mostrarCondominio={me.condominios.length > 1} />)}
+                  {acompanhando.slice(0, LIMITE_ACOMPANHANDO).map((c) => <ChamadoCard key={c.id} chamado={c} mostrarCondominio={me.condominios.length > 1} />)}
                 </div>
               </section>
             )}
-            {agora.length + acompanhando.length > 7 && (
+            {(agora.length > LIMITE_AGORA || acompanhando.length > LIMITE_ACOMPANHANDO) && (
               <Link href="/chamados" className={buttonVariants({ variant: "outline" })}>Ver todos os chamados</Link>
             )}
             {agora.length === 0 && acompanhando.length === 0 && (
