@@ -5,7 +5,8 @@ import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useMe } from "@/components/app-shell/me-gate";
 import { STATUS_LABEL, StatusTag, UrgenciaTag } from "@/components/chamado/badges";
-import { ListaArquivos } from "@/components/chamado/comprovacoes";
+import { ListaArquivos } from "@/components/chamado/arquivos";
+import { AprovarProposta, ReprovarProposta } from "@/components/chamado/decisao-sindico";
 import { LinhaDoTempo } from "@/components/chamado/linha-do-tempo";
 import { Mapa } from "@/components/mapa";
 import { buttonVariants } from "@/components/ui/button";
@@ -56,12 +57,12 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
           {c.status === "ABERTO" && (
             <p className="text-sm text-ink-soft">
               Propostas até <strong className="font-num text-ink">{formatDataHora(c.prazoPropostasAte)}</strong> ({tempoRelativo(c.prazoPropostasAte)}).
-              {a.indicar && " Compare abaixo e indique uma ao síndico."}
+              {a.transferir && " Compare abaixo e transfira uma ao síndico."}
             </p>
           )}
           {c.status === "AGUARDANDO_APROVACAO" && (
             <p className="text-sm text-ink-soft">
-              {a.aprovar ? "A administradora indicou uma proposta. Confira abaixo e aprove." : "A administradora indicou uma proposta. Falta o síndico aprovar."}
+              {a.aprovar ? "A administradora transferiu uma proposta para você. Confira abaixo e aprove ou reprove." : "A administradora transferiu uma proposta. Falta o síndico decidir."}
             </p>
           )}
 
@@ -74,7 +75,7 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
               className={cn(buttonVariants({ variant: "success" }), "hidden w-full md:inline-flex", !wa.data && "pointer-events-none opacity-50")}
             >
               <MessageCircle className="size-4" aria-hidden />
-              Falar com {aceita?.fornecedor.razaoSocial ?? "o fornecedor"} no WhatsApp
+              Falar com {aceita?.prestador.razaoSocial ?? "o prestador"} no WhatsApp
             </a>
           )}
           {a.concluir && (
@@ -82,7 +83,7 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
               variant="outline"
               className="w-full"
               confirmTitle="Marcar como concluído?"
-              confirmText="Confirme que o serviço foi realizado. Depois você poderá avaliar o fornecedor."
+              confirmText="Confirme que o serviço foi realizado. Depois você poderá avaliar o prestador."
               confirmLabel="Sim, concluir"
               onConfirm={() => ir.concluir.mutate()}
               loading={ir.concluir.isPending}
@@ -92,7 +93,7 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
           )}
           {a.avaliar && (
             <Link href={`/chamados/${c.id}/avaliar`} className={cn(buttonVariants({ variant: "accent", size: "lg" }), "w-full")}>
-              Avaliar fornecedor
+              Avaliar prestador
             </Link>
           )}
           {c.avaliacao && (
@@ -107,7 +108,7 @@ function Acoes({ c, ir }: { c: Chamado; ir: ReturnType<typeof useAcoes> }) {
               variant="dangerOutline"
               className="w-full"
               confirmTitle="Cancelar este chamado?"
-              confirmText="Os fornecedores deixam de ver o chamado e as propostas são encerradas."
+              confirmText="Os prestadores deixam de ver o chamado e as propostas são encerradas."
               confirmLabel="Sim, cancelar chamado"
               onConfirm={() => ir.cancelar.mutate()}
               loading={ir.cancelar.isPending}
@@ -154,9 +155,9 @@ export function ChamadoDetalhe({ id }: { id: string }) {
     );
 
   const a = acoesChamado(me, c);
-  const erroAcao = ir.indicar.error ?? ir.aprovar.error ?? ir.concluir.error ?? ir.cancelar.error ?? ir.avaliar.error;
+  const erroAcao = ir.transferir.error ?? ir.aprovar.error ?? ir.reprovar.error ?? ir.concluir.error ?? ir.cancelar.error ?? ir.avaliar.error;
 
-  const indicada = c.propostas.find((p) => p.status === "INDICADA");
+  const transferida = c.propostas.find((p) => p.status === "TRANSFERIDA");
 
   return (
     <>
@@ -204,6 +205,13 @@ export function ChamadoDetalhe({ id }: { id: string }) {
                 ))}
               </ul>
             )}
+            {c.formularios.length > 0 && (
+              <div className="mt-5 space-y-2">
+                <p className="text-sm font-medium">Formulário para o prestador</p>
+                <p className="text-sm text-ink-soft">O prestador precisa devolver preenchido junto da proposta.</p>
+                <ListaArquivos anexos={c.formularios} />
+              </div>
+            )}
           </Secao>
 
           {c.localizacao && (
@@ -215,7 +223,7 @@ export function ChamadoDetalhe({ id }: { id: string }) {
           {a.verPropostas && (
             <Secao titulo={`Propostas (${c.propostas.length})`}>
               {c.propostas.length === 0 ? (
-                <p className="text-sm text-ink-soft">Nenhuma proposta ainda. Os fornecedores da categoria já veem este chamado no mural.</p>
+                <p className="text-sm text-ink-soft">Nenhuma proposta ainda. Os prestadores da categoria já veem este chamado no mural.</p>
               ) : (
                 <div className="space-y-4">
                   {c.status === "ABERTO" && c.propostas.length < 3 && (
@@ -247,7 +255,7 @@ export function ChamadoDetalhe({ id }: { id: string }) {
 
           {(c.status === "EM_EXECUCAO" || c.status === "CONCLUIDO") && (
             <Secao titulo="Comprovação do serviço">
-              <p className="mb-3 text-sm text-ink-soft">Fotos e arquivos que o fornecedor enviou para mostrar que o serviço foi feito (opcional para ele).</p>
+              <p className="mb-3 text-sm text-ink-soft">Fotos e arquivos que o prestador enviou para mostrar que o serviço foi feito (opcional para ele).</p>
               <ListaArquivos anexos={c.comprovacoes} />
             </Secao>
           )}
@@ -259,26 +267,20 @@ export function ChamadoDetalhe({ id }: { id: string }) {
       </div>
 
       {/* Ação principal fixa no celular */}
-      {a.aprovar && indicada && (
+      {a.aprovar && transferida && (
         <BarraAcao>
-          <ConfirmButton
-            variant="accent"
-            size="xl"
-            className="w-full"
-            loading={ir.aprovar.isPending}
-            confirmTitle={`Aprovar a proposta de ${indicada.fornecedor.razaoSocial}?`}
-            confirmText="As outras propostas serão recusadas e o chamado passa para execução."
-            confirmLabel="Sim, aprovar"
-            onConfirm={() => ir.aprovar.mutate(indicada.id)}
-          >
-            Aprovar · {formatBRLCompacto(indicada.valor)}
-          </ConfirmButton>
+          <div className="flex gap-2">
+            {a.reprovar && <ReprovarProposta c={c} p={transferida} ir={ir} size="xl" />}
+            <AprovarProposta c={c} p={transferida} ir={ir} size="xl" className="flex-1">
+              Aprovar · {formatBRLCompacto(transferida.valor)}
+            </AprovarProposta>
+          </div>
         </BarraAcao>
       )}
       {a.avaliar && (
         <BarraAcao>
           <Link href={`/chamados/${c.id}/avaliar`} className={cn(buttonVariants({ variant: "accent", size: "xl" }), "w-full")}>
-            Avaliar fornecedor
+            Avaliar prestador
           </Link>
         </BarraAcao>
       )}

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { PropostaTag, STATUS_LABEL } from "@/components/chamado/badges";
-import { EnviarComprovacao, ListaArquivos } from "@/components/chamado/comprovacoes";
+import { ListaArquivos } from "@/components/chamado/arquivos";
+import { EnviarComprovacao } from "@/components/chamado/comprovacoes";
 import { LinhaDoTempo } from "@/components/chamado/linha-do-tempo";
 import { Mapa } from "@/components/mapa";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,8 +11,8 @@ import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/u
 import { formatBRL, formatDataHora, formatDuracao } from "@/lib/format";
 import { useChamado } from "@/lib/queries";
 
-/** Visão do fornecedor sobre um serviço que ele ganhou: endereço, dados da proposta e comprovação. */
-export function ServicoFornecedor({ id }: { id: string }) {
+/** Visão do prestador sobre um serviço que ele ganhou: endereço, dados da proposta e comprovação. */
+export function ServicoPrestador({ id }: { id: string }) {
   const { data: c, isLoading } = useChamado(id);
 
   if (isLoading) return <Skeleton className="h-64" />;

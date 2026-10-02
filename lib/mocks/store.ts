@@ -5,8 +5,8 @@ import type {
   Chamado,
   Condominio,
   Evento,
-  FornecedorResumo,
-  HistoricoFornecedor,
+  PrestadorResumo,
+  HistoricoPrestador,
   Me,
   Perfil,
   Proposta,
@@ -35,17 +35,17 @@ export const usuariosMock: Record<Perfil, Me> = {
   SINDICO: { id: "u-sindico", nome: "Carlos Mendes", email: "carlos@palmeiras.com", perfil: "SINDICO", condominios: [condominios[0]] },
   FISCAL: { id: "u-fiscal", nome: "Marta Lima", email: "marta@adm.com", perfil: "FISCAL", condominios },
   ZELADOR: { id: "u-zelador", nome: "Seu Antônio", email: "antonio@palmeiras.com", perfil: "ZELADOR", condominios: [condominios[0]] },
-  FORNECEDOR: {
+  PRESTADOR: {
     id: "u-forn",
     nome: "Raimundo Silva",
     email: "contato@eletrosilva.com",
-    perfil: "FORNECEDOR",
+    perfil: "PRESTADOR",
     condominios: [],
-    fornecedor: { id: "f-1", status: "APROVADO", categoriaIds: ["cat-eletrica", "cat-infra"] },
+    prestador: { id: "f-1", status: "APROVADO", categoriaIds: ["cat-eletrica", "cat-infra"] },
   },
 };
 
-export const fornecedores: Record<string, FornecedorResumo & { telefone: string }> = {
+export const prestadores: Record<string, PrestadorResumo & { telefone: string }> = {
   "f-1": { id: "f-1", razaoSocial: "Eletro Silva Instalações", mediaAvaliacao: 4.7, totalAvaliacoes: 23, totalServicos: 24, emiteNotaFiscal: true, telefone: "5582999990001" },
   "f-2": { id: "f-2", razaoSocial: "Volt Serviços Elétricos", mediaAvaliacao: 4.2, totalAvaliacoes: 11, totalServicos: 12, emiteNotaFiscal: true, telefone: "5582999990002" },
   "f-3": { id: "f-3", razaoSocial: "Hidro Master", mediaAvaliacao: 4.9, totalAvaliacoes: 40, totalServicos: 43, emiteNotaFiscal: true, telefone: "5582999990003" },
@@ -53,7 +53,7 @@ export const fornecedores: Record<string, FornecedorResumo & { telefone: string 
   "f-5": { id: "f-5", razaoSocial: "Limpa Tudo Serviços", mediaAvaliacao: 4.5, totalAvaliacoes: 17, totalServicos: 18, emiteNotaFiscal: true, telefone: "5582999990005" },
 };
 
-export const historicos: Record<string, HistoricoFornecedor> = {
+export const historicos: Record<string, HistoricoPrestador> = {
   "f-1": { media: 4.7, totalServicos: 24, porCategoria: [{ categoria: "Elétrica", total: 19 }, { categoria: "Infraestrutura", total: 5 }], prazoCumprido: { cumpridos: 22, total: 24 }, ultimoServicoEm: "2026-08-20T12:00:00Z" },
   "f-2": { media: 4.2, totalServicos: 12, porCategoria: [{ categoria: "Elétrica", total: 12 }], prazoCumprido: { cumpridos: 10, total: 12 }, ultimoServicoEm: "2026-07-30T12:00:00Z" },
   "f-3": { media: 4.9, totalServicos: 43, porCategoria: [{ categoria: "Hidráulica", total: 43 }], prazoCumprido: { cumpridos: 42, total: 43 }, ultimoServicoEm: "2026-09-10T12:00:00Z" },
@@ -73,12 +73,13 @@ const prop = (
 ): Proposta => ({
   id: `p-${++seq}`,
   chamadoId,
-  fornecedor: fornecedores[fid],
+  prestador: prestadores[fid],
   valor,
   disponivelEm: h(disp),
   tempoExecucaoHoras: tempo,
   observacao: obs,
   status,
+  arquivos: [],
   createdAt: h(-3),
 });
 
@@ -89,12 +90,12 @@ export const evento = (
   marco = false,
 ): Evento => ({ id: `e-${++seq}`, tipo, texto, em: h(-horasAtras), marco });
 
-const anexo = (nome: string, mime: string, kb: number, por: string, horasAtras: number): Anexo => ({
+const anexo = (nome: string, mime: string, kb: number, por: string, horasAtras: number, tipo: Anexo["tipo"] = "COMPROVACAO"): Anexo => ({
   id: `a-${++seq}`,
   nome,
   mime,
   tamanhoBytes: kb * 1024,
-  tipo: "COMPROVACAO",
+  tipo,
   enviadoPor: por,
   createdAt: h(-horasAtras),
 });
@@ -105,6 +106,7 @@ type Semente = Pick<Chamado, "titulo" | "descricao" | "local" | "categoria" | "u
   createdHorasAtras: number;
   propostas?: (id: string) => Proposta[];
   fotos?: number;
+  formularios?: Anexo[];
   comprovacoes?: Anexo[];
   avaliacao?: Chamado["avaliacao"];
 };
@@ -114,14 +116,14 @@ function historico(c: Chamado, horasAtras: number): Evento[] {
   const ev: Evento[] = [evento("ABERTO", `Aberto por ${c.criadoPor.nome}`, horasAtras, true)];
   const props = c.propostas;
   if (props.length > 0)
-    ev.push(evento("PROPOSTA_RECEBIDA", `Primeira proposta: ${props[0].fornecedor.razaoSocial}`, Math.max(horasAtras - 1, 0.2)));
+    ev.push(evento("PROPOSTA_RECEBIDA", `Primeira proposta: ${props[0].prestador.razaoSocial}`, Math.max(horasAtras - 1, 0.2)));
   if (props.length >= 3)
     ev.push(evento("PROPOSTA_RECEBIDA", "Terceira proposta recebida — mínimo atingido", Math.max(horasAtras - 3, 0.2), true));
-  const indicada = props.find((p) => ["INDICADA", "ACEITA"].includes(p.status));
-  if (indicada)
-    ev.push(evento("INDICADA", `Administradora indicou a proposta de ${indicada.fornecedor.razaoSocial}`, Math.max(horasAtras - 5, 0.2)));
+  const transferida = props.find((p) => ["TRANSFERIDA", "ACEITA"].includes(p.status));
+  if (transferida)
+    ev.push(evento("TRANSFERIDA", `Administradora transferiu ao síndico a proposta de ${transferida.prestador.razaoSocial}`, Math.max(horasAtras - 5, 0.2)));
   if (c.status === "EM_EXECUCAO" || c.status === "CONCLUIDO")
-    ev.push(evento("APROVADA", `Síndico aprovou ${indicada?.fornecedor.razaoSocial ?? "a proposta"}`, Math.max(horasAtras - 8, 0.2), true));
+    ev.push(evento("APROVADA", `Síndico aprovou ${transferida?.prestador.razaoSocial ?? "a proposta"}`, Math.max(horasAtras - 8, 0.2), true));
   c.comprovacoes.forEach((a) => ev.push(evento("COMPROVACAO_ENVIADA", `${a.enviadoPor} enviou "${a.nome}"`, Math.max(horasAtras - 20, 0.2))));
   if (c.status === "CONCLUIDO") ev.push(evento("CONCLUIDO", "Serviço concluído", Math.max(horasAtras - 30, 0.1), true));
   if (c.status === "CANCELADO") ev.push(evento("CANCELADO", "Chamado cancelado", Math.max(horasAtras - 4, 0.1), true));
@@ -145,6 +147,7 @@ function chamado(n: number, p: Semente): Chamado {
     prazoPropostasAte: p.prazoPropostasAte,
     createdAt: h(-p.createdHorasAtras),
     fotos: Array.from({ length: p.fotos ?? 0 }, (_, i) => `mock-foto-${n}-${i}`),
+    formularios: p.formularios ?? [],
     comprovacoes: p.comprovacoes ?? [],
     eventos: [],
     totalPropostas: propostas.length,
@@ -179,7 +182,7 @@ export const chamados: Chamado[] = [
     createdHorasAtras: 26,
     fotos: 1,
     propostas: (id) => [
-      prop(id, "f-1", 2300, 2, 5, "INDICADA", "Inclui troca do disjuntor e laudo."),
+      prop(id, "f-1", 2300, 2, 5, "TRANSFERIDA", "Inclui troca do disjuntor e laudo."),
       prop(id, "f-2", 2100, 12, 8),
       prop(id, "f-3", 2800, 4, 4),
     ],
@@ -206,6 +209,7 @@ export const chamados: Chamado[] = [
     prazoPropostasAte: h(40),
     createdHorasAtras: 8,
     fotos: 3,
+    formularios: [anexo("vistoria-muro-frontal.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", 38, "Yasmin Almeida", 8, "FORMULARIO")],
   }),
   chamado(5, {
     titulo: "Troca do quadro de luz do salão de festas",

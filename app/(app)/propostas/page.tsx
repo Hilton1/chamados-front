@@ -36,7 +36,7 @@ export default function MinhasPropostasPage() {
   const lista = data ?? [];
 
   const andamento = lista.filter((c) => c.minhaProposta?.status === "ACEITA" && c.status === "EM_EXECUCAO");
-  const decisao = lista.filter((c) => ["ENVIADA", "INDICADA"].includes(c.minhaProposta!.status) && ["ABERTO", "AGUARDANDO_APROVACAO"].includes(c.status));
+  const decisao = lista.filter((c) => ["ENVIADA", "TRANSFERIDA"].includes(c.minhaProposta!.status) && ["ABERTO", "AGUARDANDO_APROVACAO"].includes(c.status));
   const encerradas = lista.filter((c) => !andamento.includes(c) && !decisao.includes(c));
 
   const grupos = [

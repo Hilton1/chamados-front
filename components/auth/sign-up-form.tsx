@@ -70,7 +70,7 @@ export function SignUpForm() {
     <>
       <AuthHeading
         title="Criar conta"
-        subtitle="Síndico, fiscal ou zelador: use o e-mail que a administradora cadastrou. Fornecedor: crie a conta e complete o cadastro em seguida."
+        subtitle="Síndico, fiscal ou zelador: use o e-mail que a administradora cadastrou. Prestador de serviço: crie a conta e complete o cadastro em seguida."
       />
 
       <GoogleButton

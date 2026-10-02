@@ -5,7 +5,7 @@ import type { Localizacao } from "@/types";
 
 /**
  * Mapa do OpenStreetMap (embed gratuito, sem chave de API).
- * EXATA: marcador e zoom de rua. APROXIMADA: zoom de bairro e sem marcador — usada para fornecedores
+ * EXATA: marcador e zoom de rua. APROXIMADA: zoom de bairro e sem marcador — usada para prestadores
  * que ainda não foram selecionados (a API já entrega as coordenadas arredondadas).
  */
 export function Mapa({ loc, className, semAcoes }: { loc: Localizacao; className?: string; semAcoes?: boolean }) {

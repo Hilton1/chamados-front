@@ -4,9 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormError } from "@/components/auth/parts";
+import { EscolherArquivos, ListaArquivos } from "@/components/chamado/arquivos";
 import { PropostaTag, UrgenciaTag } from "@/components/chamado/badges";
 import { Mapa } from "@/components/mapa";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -42,6 +44,10 @@ export function MuralDetalhe({ id }: { id: string }) {
   const router = useRouter();
 
   const propostaAtiva = c?.minhaProposta && c.minhaProposta.status !== "CANCELADA" ? c.minhaProposta : undefined;
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [erroArquivo, setErroArquivo] = useState<string>();
+  // Com formulário no chamado, a proposta precisa de pelo menos um arquivo (novo ou já enviado).
+  const exigeArquivo = !!c && c.formularios.length > 0 && !propostaAtiva?.arquivos.length;
 
   const {
     register,
@@ -62,9 +68,10 @@ export function MuralDetalhe({ id }: { id: string }) {
   const enviar = useMutation({
     mutationFn: (d: Dados) => {
       const v = schema.parse(d);
-      return enviarProposta(id, { ...v, valor: parseBRL(v.valor) });
+      return enviarProposta(id, { ...v, valor: parseBRL(v.valor), arquivos });
     },
     onSuccess: () => {
+      setArquivos([]);
       qc.invalidateQueries({ queryKey: ["chamado", id] });
       qc.invalidateQueries({ queryKey: ["mural"] });
       qc.invalidateQueries({ queryKey: ["minhas-propostas"] });
@@ -118,7 +125,15 @@ export function MuralDetalhe({ id }: { id: string }) {
             {encerrado && !propostaAtiva ? (
               <p className="text-sm text-ink-soft">Este chamado não recebe mais propostas.</p>
             ) : (
-              <form id="form-proposta" onSubmit={handleSubmit((d) => enviar.mutate(d))} noValidate className="space-y-3">
+              <form
+                id="form-proposta"
+                onSubmit={handleSubmit((d) => {
+                  if (exigeArquivo && arquivos.length === 0) return setErroArquivo("Anexe o formulário preenchido para enviar a proposta.");
+                  enviar.mutate(d);
+                })}
+                noValidate
+                className="space-y-3"
+              >
                 <FormError>{(enviar.error ?? cancelar.error)?.message}</FormError>
 
                 <Field box label="Valor (R$)" htmlFor="valor" required error={errors.valor?.message}>
@@ -143,6 +158,34 @@ export function MuralDetalhe({ id }: { id: string }) {
                 <Field box label="Observações" htmlFor="observacao">
                   <Textarea id="observacao" className="min-h-20" placeholder="Material incluso, garantia…" disabled={encerrado} {...register("observacao")} />
                 </Field>
+
+                {c.formularios.length > 0 && (
+                  <div className="space-y-2.5 rounded-control border border-line p-3.5">
+                    <p className="text-sm font-medium">
+                      Formulário do condomínio <span className="text-urgent">*</span>
+                    </p>
+                    <p className="text-sm text-ink-soft">Baixe, preencha e anexe aqui. A proposta só é enviada com ele.</p>
+                    <ListaArquivos anexos={c.formularios} />
+                    {propostaAtiva && propostaAtiva.arquivos.length > 0 && (
+                      <>
+                        <p className="pt-1 text-xs font-medium text-ink-soft">Você já enviou</p>
+                        <ListaArquivos anexos={propostaAtiva.arquivos} />
+                      </>
+                    )}
+                    <EscolherArquivos
+                      tipo="PROPOSTA"
+                      arquivos={arquivos}
+                      onChange={(a) => {
+                        setArquivos(a);
+                        setErroArquivo(undefined);
+                      }}
+                      max={5}
+                      rotulo={propostaAtiva?.arquivos.length ? "Enviar outra versão" : "Anexar formulário preenchido"}
+                      erro={erroArquivo}
+                      disabled={encerrado}
+                    />
+                  </div>
+                )}
 
                 {!encerrado && (
                   <div className="hidden md:block">

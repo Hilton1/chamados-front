@@ -56,8 +56,17 @@ export function ConfirmButton({
   confirmText,
   confirmLabel = "Confirmar",
   onConfirm,
+  extra,
   ...props
-}: ButtonProps & { confirmTitle: string; confirmText?: string; confirmLabel?: string; onConfirm: () => void; children: ReactNode }) {
+}: ButtonProps & {
+  confirmTitle: string;
+  confirmText?: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  /** Conteúdo entre o texto e os botões (ex.: campo de motivo). */
+  extra?: ReactNode;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const destrutivo = props.variant === "dangerOutline" || props.variant === "danger";
 
@@ -75,6 +84,7 @@ export function ConfirmButton({
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" aria-hidden />
           <h2 className="text-lg">{confirmTitle}</h2>
           {confirmText && <p className="mt-1.5 text-sm text-ink-soft">{confirmText}</p>}
+          {extra && <div className="mt-4">{extra}</div>}
           <div className="mt-5 flex flex-col gap-2">
             <Button
               size="lg"

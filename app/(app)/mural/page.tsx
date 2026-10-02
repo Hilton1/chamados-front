@@ -6,12 +6,12 @@ import { EmptyState, Skeleton } from "@/components/ui/card";
 import { saudacao } from "@/lib/format";
 import { useCategorias, useMural } from "@/lib/queries";
 
-/** Mural do fornecedor (layout aprovado pela PO): faixa de saudação com as especialidades e cards bem espaçados. */
+/** Mural do prestador (layout aprovado pela PO): faixa de saudação com as especialidades e cards bem espaçados. */
 export default function MuralPage() {
   const me = useMe();
   const { data, isLoading } = useMural();
   const { data: categorias = [] } = useCategorias();
-  const minhas = categorias.filter((c) => me.fornecedor?.categoriaIds.includes(c.id));
+  const minhas = categorias.filter((c) => me.prestador?.categoriaIds.includes(c.id));
   const total = data?.length ?? 0;
 
   return (

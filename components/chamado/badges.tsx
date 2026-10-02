@@ -58,7 +58,7 @@ export function UrgenciaTag({ urgencia }: { urgencia: Urgencia }) {
 
 const PROPOSTA: Record<StatusProposta, { label: string; texto: string; ponto: string }> = {
   ENVIADA: { label: "Enviada", texto: "text-st-aberto bg-st-aberto/10", ponto: "bg-st-aberto" },
-  INDICADA: { label: "Indicada ao síndico", texto: "text-st-espera bg-st-espera/10", ponto: "bg-st-espera" },
+  TRANSFERIDA: { label: "Transferida ao síndico", texto: "text-st-espera bg-st-espera/10", ponto: "bg-st-espera" },
   ACEITA: { label: "Aprovada", texto: "text-st-ok bg-st-ok/10", ponto: "bg-st-ok" },
   RECUSADA: { label: "Não selecionada", texto: "text-st-cancel bg-st-cancel/10", ponto: "bg-st-cancel" },
   CANCELADA: { label: "Cancelada", texto: "text-st-cancel bg-st-cancel/10", ponto: "bg-st-cancel" },

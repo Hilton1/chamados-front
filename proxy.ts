@@ -3,7 +3,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { IS_MOCK } from "@/lib/env";
 
-// /cadastro/fornecedor NÃO é público: exige sessão Clerk.
+// /cadastro/prestador NÃO é público: exige sessão Clerk.
 const rotaPublica = createRouteMatcher([
   "/entrar(.*)",
   "/cadastro",

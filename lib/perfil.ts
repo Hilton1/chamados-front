@@ -11,11 +11,14 @@ export const PERFIL_LABEL: Record<Perfil, string> = {
   SINDICO: "Síndico",
   FISCAL: "Fiscal",
   ZELADOR: "Zelador",
-  FORNECEDOR: "Fornecedor",
+  PRESTADOR: "Prestador de serviço",
 };
 
 /** Perfis que abrem chamados. Zelador só na categoria limpeza; TI só ADMIN. */
-export const podeAbrirChamado = (p: Perfil) => p !== "FORNECEDOR";
+export const podeAbrirChamado = (p: Perfil) => p !== "PRESTADOR";
+
+/** Quem pode anexar formulário para o prestador preencher (o zelador só abre chamado simples de limpeza). */
+export const podeAnexarFormulario = (p: Perfil) => p === "ADMIN" || p === "SINDICO" || p === "FISCAL";
 
 export function categoriasPermitidas(p: Perfil, todas: Categoria[]) {
   if (p === "ZELADOR") return todas.filter((c) => c.slug === "limpeza");
@@ -31,8 +34,9 @@ export function acoesChamado(me: Me, c: Chamado) {
   const adminOuSindico = me.perfil === "ADMIN" || me.perfil === "SINDICO";
   const s: StatusChamado = c.status;
   return {
-    indicar: me.perfil === "ADMIN" && s === "ABERTO",
+    transferir: me.perfil === "ADMIN" && s === "ABERTO",
     aprovar: me.perfil === "SINDICO" && s === "AGUARDANDO_APROVACAO",
+    reprovar: me.perfil === "SINDICO" && s === "AGUARDANDO_APROVACAO",
     whatsapp: adminOuSindico && s === "EM_EXECUCAO",
     concluir: adminOuSindico && s === "EM_EXECUCAO",
     cancelar: adminOuSindico && s !== "CONCLUIDO" && s !== "CANCELADO",
@@ -45,37 +49,37 @@ export function acoesChamado(me: Me, c: Chamado) {
 export interface NavItem {
   href: string;
   label: string;
-  icon: "painel" | "chamados" | "fornecedores" | "mural" | "propostas" | "cadastros";
+  icon: "painel" | "chamados" | "prestadores" | "mural" | "propostas" | "cadastros";
   perfis: Perfil[];
 }
 
 export const NAV: NavItem[] = [
   { href: "/", label: "Painel", icon: "painel", perfis: ["ADMIN", "SINDICO", "FISCAL", "ZELADOR"] },
   { href: "/chamados", label: "Chamados", icon: "chamados", perfis: ["ADMIN", "SINDICO", "FISCAL", "ZELADOR"] },
-  { href: "/mural", label: "Mural", icon: "mural", perfis: ["FORNECEDOR"] },
-  { href: "/propostas", label: "Propostas", icon: "propostas", perfis: ["FORNECEDOR"] },
-  { href: "/fornecedores", label: "Fornecedores", icon: "fornecedores", perfis: ["ADMIN", "SINDICO"] },
+  { href: "/mural", label: "Mural", icon: "mural", perfis: ["PRESTADOR"] },
+  { href: "/propostas", label: "Propostas", icon: "propostas", perfis: ["PRESTADOR"] },
+  { href: "/prestadores", label: "Prestadores", icon: "prestadores", perfis: ["ADMIN", "SINDICO"] },
   { href: "/admin/usuarios", label: "Cadastros", icon: "cadastros", perfis: ["ADMIN"] },
 ];
 
 export const navPara = (p: Perfil) => NAV.filter((i) => i.perfis.includes(p));
 
 /** Rota inicial de cada perfil. */
-export const homePara = (p: Perfil) => (p === "FORNECEDOR" ? "/mural" : "/");
+export const homePara = (p: Perfil) => (p === "PRESTADOR" ? "/mural" : "/");
 
 /** Regras de acesso por prefixo de rota (além de NAV). */
 const ROTAS_EXTRAS: { prefixo: string; perfis: Perfil[] }[] = [
   { prefixo: "/chamados", perfis: ["ADMIN", "SINDICO", "FISCAL", "ZELADOR"] },
   { prefixo: "/admin", perfis: ["ADMIN"] },
-  { prefixo: "/mural", perfis: ["FORNECEDOR"] },
-  { prefixo: "/propostas", perfis: ["FORNECEDOR"] },
-  { prefixo: "/fornecedores", perfis: ["ADMIN", "SINDICO"] },
+  { prefixo: "/mural", perfis: ["PRESTADOR"] },
+  { prefixo: "/propostas", perfis: ["PRESTADOR"] },
+  { prefixo: "/prestadores", perfis: ["ADMIN", "SINDICO"] },
 ];
 
 export function rotaPermitida(pathname: string, p: Perfil) {
   const regra = ROTAS_EXTRAS.find((r) => pathname.startsWith(r.prefixo));
   if (regra) return regra.perfis.includes(p);
-  if (pathname === "/") return p !== "FORNECEDOR";
+  if (pathname === "/") return p !== "PRESTADOR";
   return true;
 }
 

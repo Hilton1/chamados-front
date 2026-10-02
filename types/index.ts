@@ -1,6 +1,6 @@
 // Tipos espelham as respostas da API (repositório back). Datas chegam como ISO string.
 
-export type Perfil = "ADMIN" | "SINDICO" | "FISCAL" | "ZELADOR" | "FORNECEDOR";
+export type Perfil = "ADMIN" | "SINDICO" | "FISCAL" | "ZELADOR" | "PRESTADOR";
 export type StatusChamado =
   | "ABERTO"
   | "AGUARDANDO_APROVACAO"
@@ -10,11 +10,11 @@ export type StatusChamado =
 export type Urgencia = "NORMAL" | "URGENTE";
 export type StatusProposta =
   | "ENVIADA"
-  | "INDICADA"
+  | "TRANSFERIDA"
   | "ACEITA"
   | "RECUSADA"
   | "CANCELADA";
-export type StatusFornecedor = "PENDENTE" | "APROVADO" | "BLOQUEADO";
+export type StatusPrestador = "PENDENTE" | "APROVADO" | "BLOQUEADO";
 
 export interface Categoria {
   id: string;
@@ -33,7 +33,7 @@ export interface Condominio {
   longitude?: number;
 }
 
-/** Localização entregue pela API conforme quem olha: fornecedor só recebe a exata depois de aprovado. */
+/** Localização entregue pela API conforme quem olha: prestador só recebe a exata depois de aprovado. */
 export interface Localizacao {
   precisao: "EXATA" | "APROXIMADA";
   latitude?: number;
@@ -41,7 +41,8 @@ export interface Localizacao {
   endereco?: string; // só na precisão EXATA
 }
 
-export type TipoAnexo = "ABERTURA" | "COMPROVACAO";
+/** ABERTURA: fotos de quem abriu · FORMULARIO: para o prestador preencher · PROPOSTA: devolvido com a proposta · COMPROVACAO: serviço feito. */
+export type TipoAnexo = "ABERTURA" | "FORMULARIO" | "PROPOSTA" | "COMPROVACAO";
 
 export interface Anexo {
   id: string;
@@ -57,8 +58,9 @@ export interface Anexo {
 export type TipoEvento =
   | "ABERTO"
   | "PROPOSTA_RECEBIDA"
-  | "INDICADA"
+  | "TRANSFERIDA"
   | "APROVADA"
+  | "REPROVADA"
   | "COMPROVACAO_ENVIADA"
   | "CONCLUIDO"
   | "CANCELADO"
@@ -78,14 +80,14 @@ export interface Me {
   email: string;
   perfil: Perfil;
   condominios: Condominio[];
-  fornecedor?: {
+  prestador?: {
     id: string;
-    status: StatusFornecedor;
+    status: StatusPrestador;
     categoriaIds: string[];
   };
 }
 
-export interface FornecedorResumo {
+export interface PrestadorResumo {
   id: string;
   razaoSocial: string;
   mediaAvaliacao: number;
@@ -94,8 +96,8 @@ export interface FornecedorResumo {
   emiteNotaFiscal: boolean;
 }
 
-/** Painel "Histórico deste fornecedor" (tela de avaliação e página de fornecedores). */
-export interface HistoricoFornecedor {
+/** Painel "Histórico deste prestador" (tela de avaliação e página de prestadores). */
+export interface HistoricoPrestador {
   media: number;
   totalServicos: number;
   porCategoria: { categoria: string; total: number }[];
@@ -106,12 +108,14 @@ export interface HistoricoFornecedor {
 export interface Proposta {
   id: string;
   chamadoId: string;
-  fornecedor: FornecedorResumo;
+  prestador: PrestadorResumo;
   valor: number; // a API envia Decimal como string; converter no service
   disponivelEm: string;
   tempoExecucaoHoras: number;
   observacao?: string;
   status: StatusProposta;
+  motivoRecusa?: string; // quando o síndico reprova
+  arquivos: Anexo[]; // enviados com a proposta (ex.: formulário preenchido)
   createdAt: string;
 }
 
@@ -134,6 +138,7 @@ export interface Chamado {
   prazoPropostasAte: string;
   createdAt: string;
   fotos: string[]; // URLs assinadas (fotos da abertura)
+  formularios: Anexo[]; // para o prestador preencher; se houver, a proposta exige o arquivo devolvido
   comprovacoes: Anexo[]; // enviadas por quem atendeu, opcionais
   eventos: Evento[]; // linha do tempo, do mais antigo ao mais novo
   localizacao?: Localizacao;
@@ -141,8 +146,8 @@ export interface Chamado {
   /** A API devolve estes dois na listagem; se faltarem, a tela deriva de `propostas`. */
   menorValor?: number;
   valorContratado?: number;
-  propostas: Proposta[]; // vazio para fornecedor (só vê a própria)
-  minhaProposta?: Proposta; // preenchido para FORNECEDOR
+  propostas: Proposta[]; // vazio para prestador (só vê a própria)
+  minhaProposta?: Proposta; // preenchido para PRESTADOR
   avaliacao?: Avaliacao;
 }
 
@@ -155,6 +160,7 @@ export interface NovoChamadoInput {
   urgencia: Urgencia;
   prazoUrgenteHoras?: number;
   fotos: File[];
+  formularios: File[];
 }
 
 export interface NovaPropostaInput {
@@ -162,9 +168,10 @@ export interface NovaPropostaInput {
   disponivelEm: string;
   tempoExecucaoHoras: number;
   observacao?: string;
+  arquivos: File[]; // formulário preenchido etc.; obrigatório se o chamado tiver formulário e a proposta ainda não tiver arquivo
 }
 
-export interface CadastroFornecedorInput {
+export interface CadastroPrestadorInput {
   razaoSocial: string;
   documento: string;
   telefoneWhatsapp: string;

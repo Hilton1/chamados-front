@@ -13,13 +13,13 @@ import { Textarea } from "@/components/ui/field";
 import { formatBRLCompacto, formatDuracaoLonga, formatMesAno } from "@/lib/format";
 import { acoesChamado } from "@/lib/perfil";
 import { useChamado } from "@/lib/queries";
-import { getHistoricoFornecedor } from "@/lib/services";
+import { getHistoricoPrestador } from "@/lib/services";
 import { useAcoes } from "@/lib/use-acoes";
 
 const iniciais = (nome: string) => nome.split(" ").filter(Boolean).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
 
-/** Avaliar fornecedor (layout aprovado pela PO): formulário à esquerda e painel escuro com o histórico à direita. */
-export function AvaliarFornecedor({ id }: { id: string }) {
+/** Avaliar prestador (layout aprovado pela PO): formulário à esquerda e painel escuro com o histórico à direita. */
+export function AvaliarPrestador({ id }: { id: string }) {
   const me = useMe();
   const router = useRouter();
   const { data: c, isLoading } = useChamado(id);
@@ -28,11 +28,11 @@ export function AvaliarFornecedor({ id }: { id: string }) {
   const [comentario, setComentario] = useState("");
 
   const proposta = c?.propostas.find((p) => p.status === "ACEITA");
-  const fornecedorId = proposta?.fornecedor.id;
+  const prestadorId = proposta?.prestador.id;
   const { data: hist } = useQuery({
-    queryKey: ["historico", fornecedorId],
-    queryFn: () => getHistoricoFornecedor(fornecedorId!),
-    enabled: !!fornecedorId,
+    queryKey: ["historico", prestadorId],
+    queryFn: () => getHistoricoPrestador(prestadorId!),
+    enabled: !!prestadorId,
   });
 
   if (isLoading) return <Skeleton className="h-96" />;
@@ -48,7 +48,7 @@ export function AvaliarFornecedor({ id }: { id: string }) {
     );
 
   const concluido = c.eventos.find((e) => e.tipo === "CONCLUIDO");
-  const f = proposta.fornecedor;
+  const f = proposta.prestador;
 
   return (
     <>
@@ -115,7 +115,7 @@ export function AvaliarFornecedor({ id }: { id: string }) {
           <p className="text-sm leading-relaxed text-on-brand/70">Moradores não veem notas nem comentários. A média orienta a escolha nas próximas cotações.</p>
 
           <div className="space-y-4 border-t border-on-brand/15 pt-5">
-            <p className="text-xs font-medium text-on-brand/60">Histórico deste fornecedor</p>
+            <p className="text-xs font-medium text-on-brand/60">Histórico deste prestador</p>
             {!hist ? (
               <Skeleton className="h-24 bg-on-brand/10" />
             ) : hist.totalServicos === 0 ? (

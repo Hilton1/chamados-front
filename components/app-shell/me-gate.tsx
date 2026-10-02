@@ -39,10 +39,10 @@ function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactN
 
   const semCadastro = error instanceof ApiError && error.status === 404;
   useEffect(() => {
-    if (semCadastro) router.replace("/cadastro/fornecedor");
+    if (semCadastro) router.replace("/cadastro/prestador");
   }, [semCadastro, router]);
 
-  if (me?.fornecedor?.status === "PENDENTE")
+  if (me?.prestador?.status === "PENDENTE")
     return (
       <FullScreen>
         <h1 className="font-display text-2xl">Cadastro em análise</h1>
@@ -52,7 +52,7 @@ function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactN
       </FullScreen>
     );
 
-  if (me?.fornecedor?.status === "BLOQUEADO")
+  if (me?.prestador?.status === "BLOQUEADO")
     return (
       <FullScreen>
         <ShieldAlert className="size-10 text-urgent" />

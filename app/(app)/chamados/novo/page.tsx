@@ -9,13 +9,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useMe } from "@/components/app-shell/me-gate";
+import { EscolherArquivos } from "@/components/chamado/arquivos";
 import { FormError } from "@/components/auth/parts";
 import { Mapa } from "@/components/mapa";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/card";
 import { BarraAcao } from "@/components/ui/extras";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { categoriasPermitidas, podeAbrirChamado } from "@/lib/perfil";
+import { categoriasPermitidas, podeAbrirChamado, podeAnexarFormulario } from "@/lib/perfil";
 import { useCategorias } from "@/lib/queries";
 import { createChamado } from "@/lib/services";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ export default function NovoChamadoPage() {
 
   const [passo, setPasso] = useState<1 | 2>(1);
   const [fotos, setFotos] = useState<File[]>([]);
+  const [formularios, setFormularios] = useState<File[]>([]);
   const [erroFotos, setErroFotos] = useState<string>();
   const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
@@ -71,7 +73,7 @@ export default function NovoChamadoPage() {
   const condominio = me.condominios.find((c) => c.id === condominioId);
 
   const criar = useMutation({
-    mutationFn: (d: Dados) => createChamado({ ...schema.parse(d), fotos }),
+    mutationFn: (d: Dados) => createChamado({ ...schema.parse(d), fotos, formularios }),
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: ["chamados"] });
       router.push(`/chamados/${c.id}`);
@@ -103,8 +105,8 @@ export default function NovoChamadoPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         eyebrow={`Passo ${passo} de 2`}
-        title={passo === 1 ? "O que aconteceu?" : "Onde fica, e uma foto?"}
-        description={passo === 1 ? "Quanto mais claro, mais rápido chegam as propostas." : "A foto é opcional, mas o fornecedor acha o problema bem mais rápido."}
+        title={passo === 1 ? "O que aconteceu?" : "Onde fica, fotos e anexos"}
+        description={passo === 1 ? "Quanto mais claro, mais rápido chegam as propostas." : "A foto é opcional, mas o prestador acha o problema bem mais rápido."}
       />
       <div className="mb-6 flex gap-1.5" aria-hidden>
         {[1, 2].map((n) => <span key={n} className={cn("h-1.5 flex-1 rounded-full", n <= passo ? "bg-ink" : "bg-line")} />)}
@@ -264,6 +266,23 @@ export default function NovoChamadoPage() {
               </ul>
             )}
           </div>
+
+          {podeAnexarFormulario(me.perfil) && (
+            <div>
+              <p className="mb-1 text-sm font-medium">Formulário para o prestador <span className="font-normal text-ink-soft">(opcional)</span></p>
+              <p className="mb-2.5 text-sm text-ink-soft">
+                Ex.: ficha de vistoria ou planilha de orçamento. O prestador baixa, preenche e só consegue enviar a proposta com ele anexado.
+              </p>
+              <EscolherArquivos
+                tipo="FORMULARIO"
+                arquivos={formularios}
+                onChange={setFormularios}
+                max={3}
+                rotulo="Anexar formulário"
+                dica="PDF, Word (.docx) ou Excel (.xlsx), até 5 MB cada (máx. 3)."
+              />
+            </div>
+          )}
 
           <div className="hidden justify-between md:flex">
             <Button type="button" variant="ghost" size="lg" onClick={() => setPasso(1)}>Voltar</Button>

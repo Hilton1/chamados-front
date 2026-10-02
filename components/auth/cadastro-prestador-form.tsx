@@ -9,7 +9,7 @@ import { AuthHeading, FormError } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { formatDocumento, formatTelefone, telefoneParaE164 } from "@/lib/format";
-import { listCategorias, cadastrarFornecedor } from "@/lib/services";
+import { listCategorias, cadastrarPrestador } from "@/lib/services";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
@@ -22,7 +22,7 @@ const schema = z.object({
 });
 type Dados = z.input<typeof schema>;
 
-export function CadastroFornecedorForm() {
+export function CadastroPrestadorForm() {
   const router = useRouter();
   const qc = useQueryClient();
   const { data: categorias = [] } = useQuery({ queryKey: ["categorias"], queryFn: listCategorias });
@@ -37,7 +37,7 @@ export function CadastroFornecedorForm() {
   const enviar = useMutation({
     mutationFn: (d: Dados) => {
       const v = schema.parse(d);
-      return cadastrarFornecedor({ ...v, telefoneWhatsapp: telefoneParaE164(v.telefoneWhatsapp), documento: v.documento.replace(/\D/g, "") });
+      return cadastrarPrestador({ ...v, telefoneWhatsapp: telefoneParaE164(v.telefoneWhatsapp), documento: v.documento.replace(/\D/g, "") });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
   });
@@ -57,7 +57,7 @@ export function CadastroFornecedorForm() {
 
   return (
     <>
-      <AuthHeading title="Cadastro de fornecedor" subtitle="Só fornecedores aprovados pela administradora enviam propostas. A análise costuma ser rápida." />
+      <AuthHeading title="Cadastro de prestador de serviço" subtitle="Só prestadores aprovados pela administradora enviam propostas. A análise costuma ser rápida." />
       <form onSubmit={handleSubmit((d) => enviar.mutate(d))} noValidate className="space-y-4">
         <FormError>{enviar.error?.message}</FormError>
 
@@ -125,7 +125,7 @@ export function CadastroFornecedorForm() {
           {errors.emiteNotaFiscal ? (
             <p role="alert" className="mt-1.5 text-sm text-urgent">{errors.emiteNotaFiscal.message}</p>
           ) : (
-            <p className="mt-1.5 text-sm text-ink-soft">A administradora só aprova fornecedores que emitem nota fiscal.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">A administradora só aprova prestadores que emitem nota fiscal.</p>
           )}
         </fieldset>
 

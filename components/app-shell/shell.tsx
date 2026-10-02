@@ -34,7 +34,7 @@ import type { Perfil } from "@/types";
 const ICONS: Record<NavItem["icon"], typeof LayoutDashboard> = {
   painel: LayoutDashboard,
   chamados: ClipboardList,
-  fornecedores: HardHat,
+  prestadores: HardHat,
   mural: Megaphone,
   propostas: FileText,
   cadastros: Users,

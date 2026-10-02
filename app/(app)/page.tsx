@@ -11,7 +11,7 @@ import { formatDataLonga, saudacao, tempoRelativo } from "@/lib/format";
 import { podeAbrirChamado } from "@/lib/perfil";
 import { useChamados } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-import type { Chamado } from "@/types";
+import type { Chamado, Perfil } from "@/types";
 
 const LIMITE_AGORA = 4;
 const LIMITE_ACOMPANHANDO = 3;
@@ -24,16 +24,29 @@ interface Aviso {
   texto: string;
 }
 
-/** Avisos sem bloquear nada: o que está parado ou abaixo do mínimo de propostas. */
-function avisosPara(perfil: string, chamados: Chamado[]): Aviso[] {
-  // Quem gerencia propostas é a administradora; o síndico só decide o que chega a ele.
-  if (perfil !== "ADMIN") return [];
+const ultimoEvento = (c: Chamado) => [...c.eventos].sort((a, b) => +new Date(b.em) - +new Date(a.em))[0];
+
+/** Avisos sem bloquear nada: o que está parado, abaixo do mínimo de propostas ou esperando o próprio perfil. */
+function avisosPara(perfil: Perfil, todos: Chamado[]): Aviso[] {
   const out: Aviso[] = [];
-  for (const c of chamados) {
-    if (c.status === "ABERTO" && c.totalPropostas < 3)
-      out.push({ id: c.id, href: `/chamados/${c.id}`, texto: `#${c.numero} tem ${c.totalPropostas} de 3 propostas. Prazo ${tempoRelativo(c.prazoPropostasAte)}.` });
-    if (c.status === "AGUARDANDO_APROVACAO")
-      out.push({ id: c.id, href: `/chamados/${c.id}`, texto: `#${c.numero} espera a decisão do síndico.` });
+  const add = (c: Chamado, texto: string) => out.push({ id: c.id, href: `/chamados/${c.id}`, texto });
+  for (const c of todos) {
+    const reprovado = c.status === "ABERTO" && ultimoEvento(c)?.tipo === "REPROVADA";
+    if (perfil === "ADMIN") {
+      if (reprovado) add(c, `#${c.numero}: o síndico reprovou a proposta. Transfira outra.`);
+      else if (c.status === "ABERTO" && c.totalPropostas < 3)
+        add(c, `#${c.numero} tem ${c.totalPropostas} de 3 propostas. Prazo ${tempoRelativo(c.prazoPropostasAte)}.`);
+      if (c.status === "AGUARDANDO_APROVACAO") add(c, `#${c.numero} espera a decisão do síndico.`);
+    } else if (perfil === "SINDICO") {
+      if (c.status === "AGUARDANDO_APROVACAO") add(c, `#${c.numero} espera sua decisão: aprovar ou reprovar.`);
+      if (c.status === "EM_EXECUCAO") add(c, `#${c.numero} está em execução. Marque como concluído quando terminar.`);
+      if (c.status === "CONCLUIDO" && !c.avaliacao) add(c, `#${c.numero} foi concluído. Avalie o prestador.`);
+    } else {
+      // fiscal e zelador acompanham o que abriram
+      if (c.status === "ABERTO" && c.totalPropostas === 0) add(c, `#${c.numero} ainda não recebeu propostas. Prazo ${tempoRelativo(c.prazoPropostasAte)}.`);
+      if (reprovado) add(c, `#${c.numero} voltou para a administradora escolher outra proposta.`);
+      if (c.status === "AGUARDANDO_APROVACAO") add(c, `#${c.numero} está com o síndico para aprovação.`);
+    }
   }
   return out;
 }
@@ -44,10 +57,10 @@ export default function PainelPage() {
   const { data, isLoading } = useChamados();
 
   useEffect(() => {
-    if (me.perfil === "FORNECEDOR") router.replace("/mural");
+    if (me.perfil === "PRESTADOR") router.replace("/mural");
   }, [me.perfil, router]);
 
-  if (me.perfil === "FORNECEDOR") return null;
+  if (me.perfil === "PRESTADOR") return null;
 
   const chamados = (data ?? []).filter(ativo);
   const conta = (s: Chamado["status"]) => chamados.filter((c) => c.status === s).length;
@@ -62,7 +75,7 @@ export default function PainelPage() {
         : false; // fiscal e zelador só acompanham o que abriram
   const agora = chamados.filter(pedeAcao);
   const acompanhando = chamados.filter((c) => !pedeAcao(c));
-  const avisos = avisosPara(me.perfil, chamados);
+  const avisos = avisosPara(me.perfil, data ?? []);
 
   // Resumo clicável: cada chip leva à lista já filtrada.
   const resumo = [
@@ -107,7 +120,7 @@ export default function PainelPage() {
       {isLoading ? (
         <Skeleton className="h-64" />
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-8 lg:items-start", avisos.length > 0 && "lg:grid-cols-[minmax(0,1fr)_18rem]")}>
           <div className="space-y-8">
             {agora.length > 0 && (
               <section>

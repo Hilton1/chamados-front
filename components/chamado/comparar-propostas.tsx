@@ -3,10 +3,11 @@
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useMe } from "@/components/app-shell/me-gate";
+import { ListaArquivos } from "@/components/chamado/arquivos";
 import { PropostaTag, UrgenciaTag } from "@/components/chamado/badges";
+import { AprovarProposta, ReprovarProposta } from "@/components/chamado/decisao-sindico";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/card";
-import { ConfirmButton } from "@/components/ui/extras";
 import { formatBRLCompacto, formatDispCurta, formatDuracaoLonga } from "@/lib/format";
 import { acoesChamado } from "@/lib/perfil";
 import { useChamado } from "@/lib/queries";
@@ -22,18 +23,18 @@ function vencedores(ps: Proposta[]) {
   if (ativas.length < 2) return {} as Partial<Record<Selo, string>>;
   const termino = (p: Proposta) => +new Date(p.disponivelEm) + p.tempoExecucaoHoras * 3_600_000;
   const menor = (fn: (p: Proposta) => number) => ativas.reduce((a, b) => (fn(b) < fn(a) ? b : a)).id;
-  const comNota = ativas.filter((p) => p.fornecedor.totalAvaliacoes > 0);
+  const comNota = ativas.filter((p) => p.prestador.totalAvaliacoes > 0);
   return {
     "Melhor custo": menor((p) => p.valor),
     "Mais rápido": menor(termino),
-    ...(comNota.length > 1 ? { "Melhor nota": comNota.reduce((a, b) => (b.fornecedor.mediaAvaliacao > a.fornecedor.mediaAvaliacao ? b : a)).id } : {}),
+    ...(comNota.length > 1 ? { "Melhor nota": comNota.reduce((a, b) => (b.prestador.mediaAvaliacao > a.prestador.mediaAvaliacao ? b : a)).id } : {}),
   } as Partial<Record<Selo, string>>;
 }
 
 const Rotulo = ({ children }: { children: string }) => <div className="text-xs text-ink-soft">{children}</div>;
 
 /**
- * Comparar propostas (layout aprovado pela PO): uma coluna-cartão por fornecedor com selo, nota, valor,
+ * Comparar propostas (layout aprovado pela PO): uma coluna-cartão por prestador com selo, nota, valor,
  * disponibilidade e execução. No celular vira carrossel horizontal.
  */
 export function CompararPropostas({ id }: { id: string }) {
@@ -56,38 +57,30 @@ export function CompararPropostas({ id }: { id: string }) {
   const props = c.propostas;
   const ganha = vencedores(props);
   const custo = ganha["Melhor custo"];
-  const destacada = props.find((p) => p.status === "INDICADA" || p.status === "ACEITA")?.id ?? custo;
-  const carregando = ir.indicar.isPending ? ir.indicar.variables : ir.aprovar.isPending ? ir.aprovar.variables : undefined;
-  const erro = ir.indicar.error ?? ir.aprovar.error;
+  const destacada = props.find((p) => p.status === "TRANSFERIDA" || p.status === "ACEITA")?.id ?? custo;
+  const carregando = ir.transferir.isPending ? ir.transferir.variables : undefined;
+  const erro = ir.transferir.error ?? ir.aprovar.error ?? ir.reprovar.error;
 
   const acao = (p: Proposta) => {
-    if (a.indicar && (p.status === "ENVIADA" || p.status === "INDICADA"))
+    if (a.transferir && (p.status === "ENVIADA" || p.status === "TRANSFERIDA"))
       return (
         <Button
           size="lg"
           variant={p.id === destacada ? "accent" : "outline"}
           className="w-full"
-          disabled={p.status === "INDICADA"}
+          disabled={p.status === "TRANSFERIDA"}
           loading={carregando === p.id}
-          onClick={() => ir.indicar.mutate(p.id)}
+          onClick={() => ir.transferir.mutate(p.id)}
         >
-          {p.status === "INDICADA" ? "Indicada ao síndico" : "Indicar ao síndico"}
+          {p.status === "TRANSFERIDA" ? "Transferida ao síndico" : "Transferir ao síndico"}
         </Button>
       );
-    if (a.aprovar && p.status === "INDICADA")
+    if (a.aprovar && p.status === "TRANSFERIDA")
       return (
-        <ConfirmButton
-          size="lg"
-          variant="accent"
-          className="w-full"
-          loading={carregando === p.id}
-          confirmTitle={`Aprovar a proposta de ${p.fornecedor.razaoSocial}?`}
-          confirmText="As outras propostas serão recusadas e o chamado passa para execução."
-          confirmLabel="Sim, aprovar"
-          onConfirm={() => ir.aprovar.mutate(p.id)}
-        >
-          Aprovar proposta
-        </ConfirmButton>
+        <div className="flex flex-col gap-2">
+          <AprovarProposta c={c} p={p} ir={ir} size="lg" className="w-full" />
+          {a.reprovar && <ReprovarProposta c={c} p={p} ir={ir} size="lg" className="w-full" />}
+        </div>
       );
     return <div className="flex h-12 items-center"><PropostaTag status={p.status} /></div>;
   };
@@ -120,12 +113,12 @@ export function CompararPropostas({ id }: { id: string }) {
       {erro && <p role="alert" className="mb-5 rounded-control bg-urgent/10 px-4 py-3 text-sm text-urgent">{erro.message}</p>}
 
       {props.length === 0 ? (
-        <EmptyState title="Nenhuma proposta ainda" description="Os fornecedores da categoria já veem este chamado no mural." />
+        <EmptyState title="Nenhuma proposta ainda" description="Os prestadores da categoria já veem este chamado no mural." />
       ) : (
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] md:gap-4 md:overflow-visible md:px-0">
           {props.map((p) => {
             const selos = (Object.keys(ganha) as Selo[]).filter((s) => ganha[s] === p.id);
-            const semHistorico = p.fornecedor.totalAvaliacoes === 0;
+            const semHistorico = p.prestador.totalAvaliacoes === 0;
             const inativa = p.status === "RECUSADA" || p.status === "CANCELADA";
             return (
               <article
@@ -144,12 +137,12 @@ export function CompararPropostas({ id }: { id: string }) {
                 </div>
 
                 <div className="space-y-1">
-                  <h2 className="text-base font-semibold">{p.fornecedor.razaoSocial}</h2>
+                  <h2 className="text-base font-semibold">{p.prestador.razaoSocial}</h2>
                   {semHistorico ? (
                     <p className="text-sm text-ink-soft">Sem avaliações ainda</p>
                   ) : (
                     <p className="font-num text-sm text-ink-soft">
-                      <span className="text-st-espera" aria-hidden>★</span> {p.fornecedor.mediaAvaliacao.toFixed(1).replace(".", ",")} · {p.fornecedor.totalServicos} serviços
+                      <span className="text-st-espera" aria-hidden>★</span> {p.prestador.mediaAvaliacao.toFixed(1).replace(".", ",")} · {p.prestador.totalServicos} serviços
                     </p>
                   )}
                 </div>
@@ -167,9 +160,17 @@ export function CompararPropostas({ id }: { id: string }) {
                     <Rotulo>Execução</Rotulo>
                     <dd className="font-num text-[15px]">{formatDuracaoLonga(p.tempoExecucaoHoras)}</dd>
                   </div>
-                  {!p.fornecedor.emiteNotaFiscal && <p className="text-sm font-medium text-urgent">Não emite nota fiscal</p>}
+                  {!p.prestador.emiteNotaFiscal && <p className="text-sm font-medium text-urgent">Não emite nota fiscal</p>}
                   {p.observacao && <p className="line-clamp-2 text-sm text-ink-soft">{p.observacao}</p>}
+                  {p.status === "RECUSADA" && p.motivoRecusa && <p className="text-sm text-ink-soft">Reprovada pelo síndico: “{p.motivoRecusa}”</p>}
                 </dl>
+
+                {(c.formularios.length > 0 || p.arquivos.length > 0) && (
+                  <div className="space-y-1.5">
+                    <Rotulo>{c.formularios.length > 0 ? "Formulário preenchido" : "Arquivos"}</Rotulo>
+                    <ListaArquivos anexos={p.arquivos} vazio="Nenhum arquivo." />
+                  </div>
+                )}
 
                 <div className="mt-auto">{acao(p)}</div>
               </article>
@@ -183,9 +184,13 @@ export function CompararPropostas({ id }: { id: string }) {
         <span className="grid size-10 shrink-0 place-items-center rounded-control bg-[#25D366] text-ink"><MessageCircle className="size-5" aria-hidden /></span>
         <div>
           <p className="font-semibold">
-            {a.indicar ? "Depois que o síndico aprovar, o WhatsApp já vem com a mensagem de confirmação pronta" : "Ao aprovar, o WhatsApp já vem com a mensagem de confirmação pronta"}
+            {a.transferir ? "Depois que o síndico aprovar, o WhatsApp já vem com a mensagem de confirmação pronta" : "Ao aprovar, o WhatsApp já vem com a mensagem de confirmação pronta"}
           </p>
-          <p className="mt-0.5 text-sm text-on-brand/70">A proposta escolhida é marcada como aprovada e as demais são recusadas automaticamente.</p>
+          <p className="mt-0.5 text-sm text-on-brand/70">
+            {a.reprovar
+              ? "Aprovar recusa as demais de uma vez. Reprovar devolve o chamado para a administradora transferir outra."
+              : "A proposta aprovada pelo síndico segue para execução e as demais são recusadas automaticamente."}
+          </p>
         </div>
       </div>
     </>

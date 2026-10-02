@@ -100,7 +100,7 @@ function useClerkSignUpFlow(): SignUpFlow {
       const { error } = await signUp.verifications.verifyEmailCode({ code: codigo });
       if (error) return { erro: mensagemClerk(error) };
       if (signUp.status !== "complete") return { erro: ERRO_GENERICO };
-      // Quem não estiver pré-cadastrado pela administradora cai no cadastro de fornecedor (via /me → 404).
+      // Quem não estiver pré-cadastrado pela administradora cai no cadastro de prestador (via /me → 404).
       const { error: f } = await signUp.finalize({ navigate: navegarApos("/") });
       return f ? { erro: mensagemClerk(f) } : {};
     },
