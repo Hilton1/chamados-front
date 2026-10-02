@@ -1,10 +1,10 @@
-# CLAUDE.md — Frontend (Chamados de Condomínio)
+# CLAUDE.md — Frontend (CondoCheck)
 
 Este repositório é o **frontend**. A API (Express) vive em outro repositório (`back`); regras de negócio completas, modelo de dados e endpoints estão no `CLAUDE.md` de lá. Aqui ficam telas, UX e integração.
 
 ## 1. O que é o projeto
 
-Plataforma para uma **administradora de condomínios** unir chamados de manutenção e marketplace de prestadores.
+**CondoCheck** — plataforma para uma **administradora de condomínios** unir chamados de manutenção e marketplace de prestadores.
 Ciclo: **chamado → propostas → comparação → transferência (admin) → aprovação ou reprovação (síndico) → contato via WhatsApp → conclusão (com comprovação opcional) → avaliação**.
 
 **Vocabulário (feedback do professor, 01/10/2026):** quem atende é **prestador de serviço** (código: `Prestador`/`PRESTADOR`, rotas `/prestadores` e `/cadastro/prestador`), nunca "fornecedor". A administradora **transfere** a proposta ao síndico (`TRANSFERIDA`), não "indica".
@@ -63,7 +63,7 @@ A PO aprovou um canvas de telas ([artifact](https://claude.ai/artifact/XN8fwzJNZ
 | Mural do prestador | `/mural` | Faixa escura de saudação com as especialidades, título "Chamados abertos · N na sua área" e cards espaçados (urgência + "há X", título, local, rodapé com propostas e "Enviar proposta ›") |
 | Enviar proposta | `/mural/[id]` | **Não alterada** (a PO pediu para manter) |
 
-Não portado do canvas, por decisão pendente: nome **"Meridiano"** (usamos "Chamados" provisório); aviso "você recebe um aviso quando abrir um chamado" (a v1 não tem notificações); nome do condomínio e bloco no mural (o prestador só vê bairro/cidade até ser aprovado); raio "Maceió · 15 km"; "Aceitar proposta" direto pela empresa (aqui a administradora **transfere** e o síndico **aprova**); faixas de tempo de execução na proposta (fica como estava).
+Não portado do canvas, por decisão pendente: nome **"Meridiano"** (o produto se chama **CondoCheck**, definido em [lib/brand.ts](lib/brand.ts)); aviso "você recebe um aviso quando abrir um chamado" (a v1 não tem notificações); nome do condomínio e bloco no mural (o prestador só vê bairro/cidade até ser aprovado); raio "Maceió · 15 km"; "Aceitar proposta" direto pela empresa (aqui a administradora **transfere** e o síndico **aprova**); faixas de tempo de execução na proposta (fica como estava).
 
 ### Regras
 - Cores **sempre por token** (`bg-accent`, `text-ink-soft`, `border-line`, `rounded-card`…), nunca `slate-*`/`indigo-*` etc.
@@ -129,7 +129,7 @@ docs/previas/                 # capturas atuais das telas
 docs/referencias/             # referências baixadas (fora do Git)
 ```
 
-Convenções: telas só falam com `lib/services.ts` (nunca `fetch` direto); domínio em português, infra em inglês; commits em Conventional Commits. Nome/tagline do produto: [lib/brand.ts](lib/brand.ts).
+Convenções: telas só falam com `lib/services.ts` (nunca `fetch` direto); domínio em português, infra em inglês; commits em Conventional Commits. Nome do produto: **CondoCheck**; nome e tagline em [lib/brand.ts](lib/brand.ts).
 
 ## 6. Responsividade
 
