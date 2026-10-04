@@ -1,4 +1,4 @@
-import { ServicoPrestador } from "@/components/chamado/servico-prestador";
+import { ServicoPrestador } from "@/components/ordem/servico-prestador";
 
 export default async function ServicoPage({ params }: PageProps<"/propostas/[id]">) {
   const { id } = await params;

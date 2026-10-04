@@ -22,6 +22,8 @@ export const ARQUIVOS: Record<TipoAnexo, Regra> = {
     extensoes: ["jpg", "jpeg", "png", "pdf", "docx", "xlsx"],
     descricao: "PDF, Word, Excel ou foto",
   },
+  NOTA_FISCAL: { mimes: ["application/pdf", "image/jpeg", "image/png"], extensoes: ["pdf", "jpg", "jpeg", "png"], descricao: "PDF ou foto da nota" },
+  PAGAMENTO: { mimes: ["application/pdf", "image/jpeg", "image/png"], extensoes: ["pdf", "jpg", "jpeg", "png"], descricao: "PDF ou foto do comprovante" },
 };
 
 /** Valor do atributo `accept` do <input type="file">. */

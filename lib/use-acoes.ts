@@ -3,20 +3,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   aprovarProposta,
-  avaliarChamado,
-  cancelarChamado,
-  concluirChamado,
+  avaliarOrdem,
+  cancelarOrdem,
+  concluirOrdem,
   reprovarProposta,
   transferirProposta,
 } from "@/lib/services";
-import type { Chamado } from "@/types";
+import type { Ordem } from "@/types";
 
-/** Ações do chamado (transferir, aprovar, reprovar, concluir, cancelar, avaliar), compartilhadas pelo detalhe e pelas telas de comparar/avaliar. */
+/** Ações da ordem de serviço (transferir, aprovar, reprovar, concluir, cancelar, avaliar), compartilhadas pelo detalhe e pelas telas de comparar/avaliar. */
 export function useAcoes(id: string) {
   const qc = useQueryClient();
-  const refrescar = (novo: Chamado) => {
-    qc.setQueryData(["chamado", id], novo);
-    qc.invalidateQueries({ queryKey: ["chamados"] });
+  const refrescar = (novo: Ordem) => {
+    qc.setQueryData(["ordem", id], novo);
+    qc.invalidateQueries({ queryKey: ["ordens"] });
   };
   return {
     transferir: useMutation({ mutationFn: (pid: string) => transferirProposta(id, pid), onSuccess: refrescar }),
@@ -25,10 +25,10 @@ export function useAcoes(id: string) {
       mutationFn: (v: { pid: string; motivo?: string }) => reprovarProposta(id, v.pid, v.motivo),
       onSuccess: refrescar,
     }),
-    concluir: useMutation({ mutationFn: () => concluirChamado(id), onSuccess: refrescar }),
-    cancelar: useMutation({ mutationFn: () => cancelarChamado(id), onSuccess: refrescar }),
+    concluir: useMutation({ mutationFn: (comprovantes: File[]) => concluirOrdem(id, comprovantes), onSuccess: refrescar }),
+    cancelar: useMutation({ mutationFn: () => cancelarOrdem(id), onSuccess: refrescar }),
     avaliar: useMutation({
-      mutationFn: (v: { nota: number; comentario?: string }) => avaliarChamado(id, v.nota, v.comentario),
+      mutationFn: (v: { nota: number; comentario?: string }) => avaliarOrdem(id, v.nota, v.comentario),
       onSuccess: refrescar,
     }),
   };

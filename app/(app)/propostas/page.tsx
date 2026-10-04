@@ -1,24 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { PropostaTag } from "@/components/chamado/badges";
+import { nomesCategorias } from "@/lib/perfil";
+import { PropostaTag } from "@/components/ordem/badges";
 import { EmptyState, PageHeader, SectionLabel, Skeleton } from "@/components/ui/card";
 import { formatBRL, formatDataHora } from "@/lib/format";
 import { useMinhasPropostas } from "@/lib/queries";
-import type { Chamado } from "@/types";
+import type { Ordem } from "@/types";
 
 /** Aprovada ou já encerrada abre o serviço (endereço, comprovação); as demais, o mural para editar. */
-const destino = (c: Chamado) =>
+const destino = (c: Ordem) =>
   c.minhaProposta?.status === "ACEITA" ? `/propostas/${c.id}` : `/mural/${c.id}`;
 
-function Linha({ c }: { c: Chamado }) {
+function Linha({ c }: { c: Ordem }) {
   const p = c.minhaProposta!;
   return (
     <Link href={destino(c)} className="flex items-start justify-between gap-4 border-b border-line px-4 py-3 last:border-b-0 hover:bg-brand-50">
       <div className="min-w-0">
         <p className="font-mono text-xs text-ink-soft">#{c.numero}</p>
         <p className="font-medium leading-snug">{c.titulo}</p>
-        <p className="mt-1 text-sm text-ink-soft">{c.categoria.nome} · {c.condominio.bairro}</p>
+        <p className="mt-1 text-sm text-ink-soft">{nomesCategorias(c)} · {c.condominio.bairro}</p>
       </div>
       <div className="shrink-0 space-y-1 text-right">
         <p className="font-num font-semibold">{formatBRL(p.valor)}</p>
@@ -51,7 +52,7 @@ export default function MinhasPropostasPage() {
       {isLoading ? (
         <Skeleton className="h-48" />
       ) : grupos.length === 0 ? (
-        <EmptyState title="Você ainda não enviou propostas" description="Veja os chamados abertos no mural e envie a primeira." action={<Link href="/mural" className="font-medium underline underline-offset-2">Ir para o mural</Link>} />
+        <EmptyState title="Você ainda não enviou propostas" description="Veja as ordens de serviço abertas no mural e envie a primeira." action={<Link href="/mural" className="font-medium underline underline-offset-2">Ir para o mural</Link>} />
       ) : (
         <div className="overflow-hidden rounded-card border border-line bg-surface">
           {grupos.map((g) => (

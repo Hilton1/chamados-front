@@ -13,7 +13,7 @@ export interface FlowResult {
 }
 
 const PASSOS = [
-  ["1", "Abra o chamado com foto e local"],
+  ["1", "Abra a ordem de serviço com foto e local"],
   ["2", "Compare as propostas lado a lado"],
   ["3", "Aprove e chame o prestador no WhatsApp"],
 ];
@@ -29,7 +29,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="max-w-md">
           <h2 className="text-[2.6rem] leading-[1.08]">
-            Abriu o chamado. Chegaram as propostas. <span className="text-accent">O síndico decide.</span>
+            Abriu a OS. Chegaram as propostas. <span className="text-accent">O condomínio decide.</span>
           </h2>
           <ol className="mt-10 space-y-3">
             {PASSOS.map(([n, texto]) => (

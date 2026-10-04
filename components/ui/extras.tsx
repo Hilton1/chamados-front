@@ -57,6 +57,7 @@ export function ConfirmButton({
   confirmLabel = "Confirmar",
   onConfirm,
   extra,
+  confirmDisabled,
   ...props
 }: ButtonProps & {
   confirmTitle: string;
@@ -65,6 +66,8 @@ export function ConfirmButton({
   onConfirm: () => void;
   /** Conteúdo entre o texto e os botões (ex.: campo de motivo). */
   extra?: ReactNode;
+  /** Trava o botão de confirmar (ex.: falta anexar um arquivo no `extra`). */
+  confirmDisabled?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -89,6 +92,7 @@ export function ConfirmButton({
             <Button
               size="lg"
               variant={destrutivo ? "danger" : "accent"}
+              disabled={confirmDisabled}
               onClick={() => {
                 ref.current?.close();
                 onConfirm();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/components/app-shell/me-gate";
-import { MuralItem } from "@/components/chamado/mural-item";
+import { MuralItem } from "@/components/ordem/mural-item";
 import { EmptyState, Skeleton } from "@/components/ui/card";
 import { saudacao } from "@/lib/format";
 import { useCategorias, useMural } from "@/lib/queries";
@@ -31,7 +31,7 @@ export default function MuralPage() {
       </header>
 
       <div className="mb-4 mt-8 flex items-baseline justify-between gap-3">
-        <h2 className="text-2xl">Chamados abertos</h2>
+        <h2 className="text-2xl">Ordens de serviço abertas</h2>
         {!isLoading && <span className="text-sm text-ink-soft">{total} na sua área</span>}
       </div>
 
@@ -39,10 +39,10 @@ export default function MuralPage() {
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44" />)
         ) : total > 0 ? (
-          data!.map((c) => <MuralItem key={c.id} chamado={c} />)
+          data!.map((c) => <MuralItem key={c.id} ordem={c} />)
         ) : (
           <div className="md:col-span-2">
-            <EmptyState title="Nenhum chamado aberto agora" description="Quando surgir um serviço nas suas especialidades, ele aparece aqui." />
+            <EmptyState title="Nenhuma ordem de serviço aberta agora" description="Quando surgir um serviço nas suas especialidades, ele aparece aqui." />
           </div>
         )}
       </div>

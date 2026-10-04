@@ -8,7 +8,7 @@ export function Paginacao({
   total,
   porPagina,
   onChange,
-  substantivo = "chamados",
+  substantivo = "ordens",
 }: {
   pagina: number;
   total: number;

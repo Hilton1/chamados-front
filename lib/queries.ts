@@ -2,28 +2,61 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  getChamado,
+  contarPrestadoresPorCategoria,
+  getCondominio,
+  getMeuCadastro,
+  getOrdem,
+  getPessoa,
+  getPrestador,
   listCategorias,
-  listChamados,
+  listCondominios,
   listMinhasPropostas,
   listMural,
+  listOrdens,
+  listPessoas,
+  listPrestadores,
 } from "@/lib/services";
-import type { FiltroChamados } from "@/types";
+import type { FiltroOrdens, FiltroPrestadores } from "@/types";
 
-export const useChamados = (f: FiltroChamados = {}) =>
+export const useOrdens = (f: FiltroOrdens = {}) =>
   useQuery({
-    queryKey: ["chamados", f],
-    queryFn: () => listChamados(f),
+    queryKey: ["ordens", f],
+    queryFn: () => listOrdens(f),
     placeholderData: keepPreviousData,
   });
 
-export const useChamado = (id: string) =>
-  useQuery({ queryKey: ["chamado", id], queryFn: () => getChamado(id) });
+export const useOrdem = (id: string) =>
+  useQuery({ queryKey: ["ordem", id], queryFn: () => getOrdem(id) });
 
 export const useMural = () => useQuery({ queryKey: ["mural"], queryFn: listMural });
 
 export const useMinhasPropostas = () =>
   useQuery({ queryKey: ["minhas-propostas"], queryFn: listMinhasPropostas });
 
+/** Tipos de serviço ativos (escolha na OS e no cadastro do prestador). */
 export const useCategorias = () =>
-  useQuery({ queryKey: ["categorias"], queryFn: listCategorias, staleTime: Infinity });
+  useQuery({ queryKey: ["categorias"], queryFn: () => listCategorias(), staleTime: 60_000 });
+
+/** Todos os tipos, inclusive inativos (tela de gestão e nomes em OS antigas). */
+export const useTodasCategorias = () =>
+  useQuery({ queryKey: ["categorias", "todas"], queryFn: () => listCategorias({ incluirInativas: true }) });
+
+export const useUsoCategorias = () =>
+  useQuery({ queryKey: ["categorias", "uso"], queryFn: contarPrestadoresPorCategoria });
+
+export const useCondominios = () => useQuery({ queryKey: ["condominios"], queryFn: listCondominios });
+
+export const useCondominio = (id: string) =>
+  useQuery({ queryKey: ["condominio", id], queryFn: () => getCondominio(id) });
+
+export const usePessoas = () => useQuery({ queryKey: ["pessoas"], queryFn: listPessoas });
+
+export const usePessoa = (id: string) => useQuery({ queryKey: ["pessoa", id], queryFn: () => getPessoa(id) });
+
+export const usePrestadores = (f: FiltroPrestadores = {}) =>
+  useQuery({ queryKey: ["prestadores", f], queryFn: () => listPrestadores(f), placeholderData: keepPreviousData });
+
+export const usePrestador = (id: string) =>
+  useQuery({ queryKey: ["prestador", id], queryFn: () => getPrestador(id) });
+
+export const useMeuCadastro = () => useQuery({ queryKey: ["meu-cadastro"], queryFn: getMeuCadastro });

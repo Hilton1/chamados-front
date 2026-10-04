@@ -1,7 +1,9 @@
 // Tipos espelham as respostas da API (repositório back). Datas chegam como ISO string.
 
 export type Perfil = "ADMIN" | "SINDICO" | "FISCAL" | "ZELADOR" | "PRESTADOR";
-export type StatusChamado =
+/** Perfis que dependem de condomínio: a mesma pessoa pode ter um em cada condomínio (ex.: síndica no A, fiscal no B). */
+export type PerfilCondominio = "SINDICO" | "FISCAL" | "ZELADOR";
+export type StatusOrdem =
   | "ABERTO"
   | "AGUARDANDO_APROVACAO"
   | "EM_EXECUCAO"
@@ -14,23 +16,85 @@ export type StatusProposta =
   | "ACEITA"
   | "RECUSADA"
   | "CANCELADA";
-export type StatusPrestador = "PENDENTE" | "APROVADO" | "BLOQUEADO";
+/** PENDENTE = autocadastro esperando a administradora. Desativar é à parte (`ativo`), sem apagar nada. */
+export type StatusPrestador = "PENDENTE" | "APROVADO";
 
+/** Tipo de serviço (Elétrica, Piscina…). Cadastrado pela administradora; na tela é "tipo de serviço". */
 export interface Categoria {
   id: string;
   slug: string;
   nome: string;
+  interna: boolean; // só a administradora abre OS deste tipo (ex.: TI)
+  zeladorPodeAbrir: boolean;
+  ativa: boolean; // inativa some das escolhas, mas continua nas OS antigas
+}
+
+export interface CategoriaInput {
+  nome: string;
   interna: boolean;
+  zeladorPodeAbrir: boolean;
+  ativa: boolean;
+}
+
+/** Pessoa resumida (para aprovador, autor etc.). */
+export interface PessoaResumo {
+  id: string;
+  nome: string;
 }
 
 export interface Condominio {
   id: string;
   nome: string;
+  cnpj?: string;
   endereco: string;
   bairro: string;
   cidade: string;
+  uf: string;
   latitude?: number;
   longitude?: number;
+  ativo: boolean;
+  /** Quem aprova/reprova as propostas. `null` = a própria administradora. */
+  aprovador: PessoaResumo | null;
+}
+
+export interface CondominioInput {
+  nome: string;
+  cnpj?: string;
+  endereco: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+  latitude?: number;
+  longitude?: number;
+  ativo: boolean;
+  aprovadorId: string | null;
+}
+
+/** Ligação pessoa ↔ condomínio, com o perfil que ela tem ali. */
+export interface Vinculo {
+  condominioId: string;
+  perfil: PerfilCondominio;
+}
+
+/** Pessoa que acessa o sistema pelo lado do condomínio/administradora (cadastro feito pela administradora). */
+export interface Pessoa {
+  id: string;
+  nome: string;
+  email: string;
+  telefone?: string; // E.164; usado no convite por WhatsApp
+  administradora: boolean; // faz parte da equipe da administradora (perfil ADMIN)
+  vinculos: Vinculo[];
+  ativo: boolean; // desativar = soft delete
+  contaCriada: boolean; // já entrou ao menos uma vez (Clerk ligado ao cadastro)
+}
+
+export interface PessoaInput {
+  nome: string;
+  email: string;
+  telefone?: string;
+  administradora: boolean;
+  vinculos: Vinculo[];
+  ativo: boolean;
 }
 
 /** Localização entregue pela API conforme quem olha: prestador só recebe a exata depois de aprovado. */
@@ -42,7 +106,7 @@ export interface Localizacao {
 }
 
 /** ABERTURA: fotos de quem abriu · FORMULARIO: para o prestador preencher · PROPOSTA: devolvido com a proposta · COMPROVACAO: serviço feito. */
-export type TipoAnexo = "ABERTURA" | "FORMULARIO" | "PROPOSTA" | "COMPROVACAO";
+export type TipoAnexo = "ABERTURA" | "FORMULARIO" | "PROPOSTA" | "COMPROVACAO" | "NOTA_FISCAL" | "PAGAMENTO";
 
 export interface Anexo {
   id: string;
@@ -62,6 +126,7 @@ export type TipoEvento =
   | "APROVADA"
   | "REPROVADA"
   | "COMPROVACAO_ENVIADA"
+  | "NOTA_FISCAL_ENVIADA"
   | "CONCLUIDO"
   | "CANCELADO"
   | "AVALIADO";
@@ -74,17 +139,70 @@ export interface Evento {
   marco: boolean; // marcos ganham destaque na linha do tempo
 }
 
-export interface Me {
+/** Resposta de GET /me. */
+export interface MeApi {
   id: string;
   nome: string;
   email: string;
-  perfil: Perfil;
-  condominios: Condominio[];
+  administradora: boolean;
+  vinculos: { condominio: Condominio; perfil: PerfilCondominio }[];
+  /** ADMIN: todos os condomínios ativos (para abrir OS e filtrar). */
+  condominiosAdministrados?: Condominio[];
   prestador?: {
     id: string;
     status: StatusPrestador;
+    ativo: boolean;
     categoriaIds: string[];
   };
+}
+
+/**
+ * Usuário com o **perfil ativo** já resolvido no front (MeGate): uma conta por pessoa, que alterna entre
+ * os perfis que tem. `condominios` = onde ela atua com o perfil ativo (ADMIN: todos).
+ */
+export interface Me extends MeApi {
+  perfil: Perfil;
+  condominios: Condominio[];
+  perfisDisponiveis: Perfil[];
+}
+
+/** Cadastro completo do prestador (telas da administradora e "Meu cadastro"). */
+export interface Prestador {
+  id: string;
+  razaoSocial: string;
+  documento: string; // CPF ou CNPJ, só dígitos
+  nomeContato: string;
+  email: string;
+  telefoneWhatsapp: string; // E.164
+  emiteNotaFiscal: boolean;
+  areaAtuacao: string;
+  categoriaIds: string[];
+  status: StatusPrestador;
+  ativo: boolean;
+  motivoInativacao?: string;
+  origem: "AUTOCADASTRO" | "ADMINISTRADORA";
+  contaCriada: boolean;
+  mediaAvaliacao: number;
+  totalAvaliacoes: number;
+  totalServicos: number;
+  createdAt: string;
+}
+
+export interface PrestadorInput {
+  razaoSocial: string;
+  documento: string;
+  nomeContato: string;
+  email: string;
+  telefoneWhatsapp: string;
+  emiteNotaFiscal: boolean;
+  areaAtuacao: string;
+  categoriaIds: string[];
+}
+
+export interface FiltroPrestadores {
+  busca?: string;
+  categoriaId?: string;
+  situacao?: "PENDENTE" | "ATIVO" | "INATIVO";
 }
 
 export interface PrestadorResumo {
@@ -107,7 +225,7 @@ export interface HistoricoPrestador {
 
 export interface Proposta {
   id: string;
-  chamadoId: string;
+  ordemId: string;
   prestador: PrestadorResumo;
   valor: number; // a API envia Decimal como string; converter no service
   disponivelEm: string;
@@ -124,21 +242,24 @@ export interface Avaliacao {
   comentario?: string;
 }
 
-export interface Chamado {
+export interface Ordem {
   id: string;
   numero: number;
   condominio: Condominio;
-  categoria: Categoria;
+  categorias: Categoria[]; // uma OS pode envolver mais de um tipo de serviço
   criadoPor: { id: string; nome: string; perfil: Perfil };
   titulo: string;
   descricao: string;
   local: string;
   urgencia: Urgencia;
-  status: StatusChamado;
+  status: StatusOrdem;
   prazoPropostasAte: string;
   createdAt: string;
   fotos: string[]; // URLs assinadas (fotos da abertura)
   formularios: Anexo[]; // para o prestador preencher; se houver, a proposta exige o arquivo devolvido
+  exigeNotaFiscal: boolean; // definido na abertura; se sim, só conclui com a NF anexada pelo prestador
+  notasFiscais: Anexo[];
+  comprovantesPagamento: Anexo[]; // anexados por quem conclui (obrigatório na conclusão)
   comprovacoes: Anexo[]; // enviadas por quem atendeu, opcionais
   eventos: Evento[]; // linha do tempo, do mais antigo ao mais novo
   localizacao?: Localizacao;
@@ -151,9 +272,10 @@ export interface Chamado {
   avaliacao?: Avaliacao;
 }
 
-export interface NovoChamadoInput {
+export interface NovaOrdemInput {
   condominioId: string;
-  categoriaId: string;
+  categoriaIds: string[];
+  exigeNotaFiscal: boolean;
   titulo: string;
   descricao: string;
   local: string;
@@ -168,20 +290,23 @@ export interface NovaPropostaInput {
   disponivelEm: string;
   tempoExecucaoHoras: number;
   observacao?: string;
-  arquivos: File[]; // formulário preenchido etc.; obrigatório se o chamado tiver formulário e a proposta ainda não tiver arquivo
+  arquivos: File[]; // formulário preenchido etc.; obrigatório se o ordem tiver formulário e a proposta ainda não tiver arquivo
 }
 
+/** Autocadastro (o e-mail vem da conta). */
 export interface CadastroPrestadorInput {
   razaoSocial: string;
   documento: string;
+  nomeContato: string;
   telefoneWhatsapp: string;
   emiteNotaFiscal: boolean;
   areaAtuacao: string;
   categoriaIds: string[];
 }
 
-export interface FiltroChamados {
-  status?: StatusChamado;
+export interface FiltroOrdens {
+  categoriaId?: string;
+  status?: StatusOrdem;
   urgencia?: Urgencia;
   busca?: string;
 }
