@@ -47,7 +47,7 @@ export const pessoas: Pessoa[] = [
   { id: "u-sindico", nome: "Carlos Mendes", email: "carlos@palmeiras.com", telefone: "5582999000002", administradora: false, vinculos: [{ condominioId: "cond-1", perfil: "SINDICO" }], ativo: true, contaCriada: true },
   // Mesma pessoa com dois perfis: fiscal no Palmeiras e síndica no Solar do Farol.
   { id: "u-fiscal", nome: "Marta Lima", email: "marta@adm.com", telefone: "5582999000003", administradora: false, vinculos: [{ condominioId: "cond-1", perfil: "FISCAL" }, { condominioId: "cond-2", perfil: "SINDICO" }], ativo: true, contaCriada: true },
-  { id: "u-zelador", nome: "Seu Antônio", email: "antonio@palmeiras.com", telefone: "5582999000004", administradora: false, vinculos: [{ condominioId: "cond-1", perfil: "ZELADOR" }], ativo: true, contaCriada: true },
+  { id: "u-zelador", nome: "Antônio Ferreira", email: "antonio@palmeiras.com", telefone: "5582999000004", administradora: false, vinculos: [{ condominioId: "cond-1", perfil: "ZELADOR" }], ativo: true, contaCriada: true },
   { id: "u-zelador2", nome: "João Batista", email: "joao@solardofarol.com", telefone: "5582999000005", administradora: false, vinculos: [{ condominioId: "cond-2", perfil: "ZELADOR" }], ativo: true, contaCriada: false },
   { id: "u-ex", nome: "Rita Souza", email: "rita@palmeiras.com", administradora: false, vinculos: [{ condominioId: "cond-1", perfil: "SINDICO" }], ativo: false, contaCriada: true },
 ];
@@ -118,6 +118,7 @@ const prop = (
   tempo: number,
   status: Proposta["status"] = "ENVIADA",
   obs?: string,
+  extra: Partial<Pick<Proposta, "motivoRecusa" | "arquivos">> = {},
 ): Proposta => ({
   id: `p-${++seq}`,
   ordemId,
@@ -129,6 +130,7 @@ const prop = (
   status,
   arquivos: [],
   createdAt: h(-3),
+  ...extra,
 });
 
 export const evento = (
@@ -172,6 +174,16 @@ function historico(c: Ordem, horasAtras: number): Evento[] {
     ev.push(evento("PROPOSTA_RECEBIDA", `Primeira proposta: ${props[0].prestador.razaoSocial}`, Math.max(horasAtras - 1, 0.2)));
   if (props.length >= 3)
     ev.push(evento("PROPOSTA_RECEBIDA", "Terceira proposta recebida — mínimo atingido", Math.max(horasAtras - 3, 0.2), true));
+  // Proposta reprovada pelo aprovador: foi transferida antes e voltou.
+  props
+    .filter((p) => p.motivoRecusa)
+    .forEach((p) => {
+      ev.push(evento("TRANSFERIDA", `Administradora transferiu para aprovação de ${nomeAprovador(c)} a proposta de ${p.prestador.razaoSocial}`, Math.max(horasAtras - 4, 0.3)));
+      ev.push(evento("REPROVADA", `${nomeAprovador(c)} reprovou a proposta de ${p.prestador.razaoSocial}: “${p.motivoRecusa}”`, Math.max(horasAtras - 4.5, 0.25), true));
+    });
+  props
+    .filter((p) => p.status === "CANCELADA")
+    .forEach((p) => ev.push(evento("PROPOSTA_RECEBIDA", `${p.prestador.razaoSocial} cancelou a proposta`, Math.max(horasAtras - 2, 0.2))));
   const escolhida = props.find((p) => ["TRANSFERIDA", "ACEITA"].includes(p.status));
   if (escolhida && c.condominio.aprovador)
     ev.push(evento("TRANSFERIDA", `Administradora transferiu para aprovação de ${nomeAprovador(c)} a proposta de ${escolhida.prestador.razaoSocial}`, Math.max(horasAtras - 5, 0.2)));
@@ -180,12 +192,13 @@ function historico(c: Ordem, horasAtras: number): Evento[] {
   c.comprovacoes.forEach((a) => ev.push(evento("COMPROVACAO_ENVIADA", `${a.enviadoPor} enviou "${a.nome}"`, Math.max(horasAtras - 20, 0.2))));
   c.notasFiscais.forEach((a) => ev.push(evento("NOTA_FISCAL_ENVIADA", `${a.enviadoPor} anexou a nota fiscal "${a.nome}"`, Math.max(horasAtras - 22, 0.2))));
   if (c.status === "CONCLUIDO") ev.push(evento("CONCLUIDO", "Serviço concluído, com comprovante de pagamento", Math.max(horasAtras - 30, 0.1), true));
+  if (c.avaliacao) ev.push(evento("AVALIADO", `Prestador avaliado com nota ${c.avaliacao.nota}`, Math.max(horasAtras - 32, 0.05)));
   if (c.status === "CANCELADO") ev.push(evento("CANCELADO", "Ordem de serviço cancelada", Math.max(horasAtras - 4, 0.1), true));
   return ev;
 }
 
 function ordem(n: number, p: Semente): Ordem {
-  const id = `ch-${n}`;
+  const id = `os-${n}`;
   const propostas = p.propostas?.(id) ?? [];
   const autor = pessoa(p.criadoPor ?? "u-admin");
   const perfilAutor = autor.administradora ? "ADMIN" : (autor.vinculos.find((v) => v.condominioId === (p.condominio ?? condominios[0]).id)?.perfil ?? "SINDICO");
@@ -217,7 +230,17 @@ function ordem(n: number, p: Semente): Ordem {
   return base;
 }
 
+// Catálogo para demonstração: cada pessoa do mock encontra todas as etapas em que pode atuar.
+//   Palmeiras (cond-1): aprovador = Carlos (síndico). Marta é fiscal e Antônio é zelador aqui.
+//   Solar do Farol (cond-2): aprovadora = a própria administradora. Marta é síndica aqui.
+//   Raimundo = Eletro Silva (f-1), atende Elétrica e Infraestrutura.
+// A tabela completa (OS × etapa × quem vê o quê) está em docs/fluxo.md §4.
+const solar = () => condominios[1];
+const MIN = 1 / 60;
+const pdf = (nome: string, por: string, horas: number, tipo: Anexo["tipo"]) => anexo(nome, "application/pdf", 180, por, horas, tipo);
+
 export const ordens: Ordem[] = [
+  // ───────── Palmeiras ─────────
   ordem(1, {
     titulo: "Cano estourado na garagem, vazando muita água",
     descricao: "Cano principal da garagem (subsolo 1) estourou e está vazando direto. O registro geral não pode ser fechado sem deixar todos os moradores sem água.",
@@ -262,16 +285,16 @@ export const ordens: Ordem[] = [
   }),
   ordem(4, {
     titulo: "Pintura do muro frontal descascando",
-    descricao: "Infiltração e descascamento em cerca de 12 m do muro frontal. Precisa de tratamento e pintura.",
+    descricao: "Infiltração e descascamento em cerca de 12 m do muro frontal. Precisa de tratamento e pintura. Preencha a ficha de vistoria anexa.",
     local: "Fachada — muro frontal",
     categorias: [cat("infraestrutura")],
     urgencia: "NORMAL",
     status: "ABERTO",
     prazoPropostasAte: h(40),
-    createdHorasAtras: 8,
+    createdHorasAtras: 3,
     fotos: 3,
     exigeNotaFiscal: true,
-    formularios: [anexo("vistoria-muro-frontal.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", 38, "Yasmin Almeida", 8, "FORMULARIO")],
+    formularios: [anexo("vistoria-muro-frontal.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", 38, "Yasmin Almeida", 3, "FORMULARIO")],
   }),
   ordem(5, {
     titulo: "Troca do quadro de luz do salão de festas",
@@ -283,37 +306,97 @@ export const ordens: Ordem[] = [
     prazoPropostasAte: h(-60),
     createdHorasAtras: 96,
     criadoPor: "u-sindico",
-    exigeNotaFiscal: true,
+    exigeNotaFiscal: true, // NF ainda não anexada: conclusão travada
     comprovacoes: [anexo("quadro-antes-depois.jpg", "image/jpeg", 812, "Eletro Silva Instalações", 6)],
     propostas: (id) => [prop(id, "f-1", 1650, -12, 8, "ACEITA"), prop(id, "f-2", 1720, 6, 8, "RECUSADA"), prop(id, "f-4", 1900, 24, 10, "RECUSADA")],
   }),
-  ordem(6, {
-    titulo: "Troca do motor do portão da garagem",
-    descricao: "Motor do portão automático parou de funcionar.",
-    local: "Portaria — portão da garagem",
+  ordem(10, {
+    titulo: "Interfone da portaria sem áudio",
+    descricao: "O interfone da portaria parou de transmitir áudio para os apartamentos dos blocos A e B.",
+    local: "Portaria",
+    categorias: [cat("eletrica")],
+    urgencia: "NORMAL",
+    status: "ABERTO",
+    prazoPropostasAte: h(20),
+    createdHorasAtras: 28,
+    criadoPor: "u-sindico",
+    exigeNotaFiscal: true,
+    // Carlos reprovou a do Raimundo; volta para a administradora transferir outra.
+    propostas: (id) => [
+      prop(id, "f-1", 890, 50, 3, "RECUSADA", undefined, { motivoRecusa: "Só consegue começar daqui a dois dias." }),
+      prop(id, "f-2", 960, 8, 3),
+      prop(id, "f-3", 1100, 12, 2),
+    ],
+  }),
+  ordem(11, {
+    titulo: "Vazamento na torneira da área da piscina",
+    descricao: "A torneira do chuveirão da piscina não fecha direito e pinga o dia todo.",
+    local: "Área de lazer — chuveirão",
+    categorias: [cat("hidraulica")],
+    urgencia: "NORMAL",
+    status: "EM_EXECUCAO",
+    prazoPropostasAte: h(-30),
+    createdHorasAtras: 60,
+    criadoPor: "u-fiscal",
+    exigeNotaFiscal: false, // pode concluir direto, só com o comprovante de pagamento
+    propostas: (id) => [prop(id, "f-3", 240, -6, 1, "ACEITA"), prop(id, "f-4", 220, 20, 2, "RECUSADA"), prop(id, "f-1", 310, 10, 2, "RECUSADA")],
+  }),
+  ordem(12, {
+    titulo: "Refletores da quadra apagados",
+    descricao: "Os quatro refletores da quadra poliesportiva não acendem desde a última chuva.",
+    local: "Quadra poliesportiva",
+    categorias: [cat("eletrica")],
+    urgencia: "NORMAL",
+    status: "EM_EXECUCAO",
+    prazoPropostasAte: h(-50),
+    createdHorasAtras: 80,
+    exigeNotaFiscal: true, // NF já anexada: pronta para concluir
+    comprovacoes: [anexo("refletores-funcionando.jpg", "image/jpeg", 640, "Eletro Silva Instalações", 10)],
+    notasFiscais: [pdf("nf-2041-eletro-silva.pdf", "Eletro Silva Instalações", 8, "NOTA_FISCAL")],
+    propostas: (id) => [prop(id, "f-1", 1280, -20, 6, "ACEITA"), prop(id, "f-2", 1350, -10, 8, "RECUSADA"), prop(id, "f-3", 1500, -15, 5, "RECUSADA")],
+  }),
+  ordem(13, {
+    titulo: "Troca das luminárias da escada do bloco A",
+    descricao: "Luminárias antigas da escada do bloco A substituídas por LED com sensor de presença.",
+    local: "Bloco A — escadas",
     categorias: [cat("eletrica")],
     urgencia: "NORMAL",
     status: "CONCLUIDO",
-    prazoPropostasAte: h(-200),
-    createdHorasAtras: 240,
-    condominio: condominios[1],
+    prazoPropostasAte: h(-300),
+    createdHorasAtras: 340,
+    criadoPor: "u-sindico",
     exigeNotaFiscal: true,
-    comprovacoes: [anexo("motor-instalado.jpg", "image/jpeg", 640, "Eletro Silva Instalações", 180)],
-    notasFiscais: [anexo("nota-fiscal-1873.pdf", "application/pdf", 210, "Eletro Silva Instalações", 178, "NOTA_FISCAL")],
-    comprovantesPagamento: [anexo("pix-eletro-silva.pdf", "application/pdf", 96, "Yasmin Almeida", 170, "PAGAMENTO")],
-    propostas: (id) => [prop(id, "f-1", 1900, -180, 6, "ACEITA"), prop(id, "f-2", 2050, -170, 8, "RECUSADA"), prop(id, "f-3", 2400, -160, 5, "RECUSADA")],
+    notasFiscais: [pdf("nf-1987-eletro-silva.pdf", "Eletro Silva Instalações", 300, "NOTA_FISCAL")],
+    comprovantesPagamento: [pdf("pix-luminarias-bloco-a.pdf", "Carlos Mendes", 298, "PAGAMENTO")],
+    avaliacao: { nota: 5, comentario: "Serviço limpo e no prazo. Deixou os circuitos identificados." },
+    propostas: (id) => [prop(id, "f-1", 2200, -320, 10, "ACEITA"), prop(id, "f-2", 2450, -310, 12, "RECUSADA"), prop(id, "f-3", 2600, -315, 8, "RECUSADA")],
   }),
-  ordem(7, {
-    titulo: "Vazamento na cobertura",
-    descricao: "Infiltração em dois pontos da laje da cobertura.",
-    local: "Cobertura",
+  ordem(16, {
+    titulo: "Tomada do salão de jogos em curto",
+    descricao: "Tomada perto da mesa de sinuca soltou faísca e escureceu. Desligamos o disjuntor do salão por segurança.",
+    local: "Salão de jogos",
+    categorias: [cat("eletrica")],
+    urgencia: "URGENTE",
+    status: "ABERTO",
+    prazoPropostasAte: h(3),
+    createdHorasAtras: 1,
+    exigeNotaFiscal: true,
+    // Raimundo enviou e cancelou (pode reenviar enquanto o prazo estiver aberto).
+    propostas: (id) => [prop(id, "f-1", 320, 2, 1, "CANCELADA"), prop(id, "f-2", 290, 4, 1)],
+  }),
+  ordem(15, {
+    titulo: "Reparo do piso da calçada interna",
+    descricao: "Placas soltas na calçada entre os blocos. Cancelado: a construtora vai refazer na garantia.",
+    local: "Calçada entre os blocos",
     categorias: [cat("infraestrutura")],
     urgencia: "NORMAL",
     status: "CANCELADO",
-    prazoPropostasAte: h(-100),
-    createdHorasAtras: 150,
-    condominio: condominios[1],
+    prazoPropostasAte: h(-120),
+    createdHorasAtras: 160,
+    criadoPor: "u-fiscal",
+    propostas: (id) => [prop(id, "f-1", 2100, -100, 16), prop(id, "f-4", 1900, -90, 20)],
   }),
+  // Do zelador (Antônio): só os tipos liberados para ele (Limpeza, Jardinagem).
   ordem(8, {
     titulo: "Limpeza pós-obra do salão de festas",
     descricao: "Limpeza pesada do salão de festas após a reforma do piso.",
@@ -326,6 +409,67 @@ export const ordens: Ordem[] = [
     criadoPor: "u-zelador",
     propostas: (id) => [prop(id, "f-5", 650, 10, 8), prop(id, "f-2", 720, 6, 8), prop(id, "f-4", 900, 24, 10)],
   }),
+  ordem(17, {
+    titulo: "Poda das árvores do estacionamento",
+    descricao: "Galhos das amendoeiras do estacionamento descoberto encostando nos carros.",
+    local: "Estacionamento descoberto",
+    categorias: [cat("jardinagem")],
+    urgencia: "NORMAL",
+    status: "ABERTO",
+    prazoPropostasAte: h(44),
+    createdHorasAtras: 30 * MIN,
+    criadoPor: "u-zelador",
+  }),
+  ordem(18, {
+    titulo: "Lavagem da garagem do subsolo",
+    descricao: "Lavagem completa do piso da garagem, com remoção de manchas de óleo.",
+    local: "Garagem — subsolo 1 e 2",
+    categorias: [cat("limpeza")],
+    urgencia: "NORMAL",
+    status: "AGUARDANDO_APROVACAO",
+    prazoPropostasAte: h(-5),
+    createdHorasAtras: 50,
+    criadoPor: "u-zelador",
+    propostas: (id) => [prop(id, "f-5", 980, 30, 10, "TRANSFERIDA", "Com lavadora de alta pressão."), prop(id, "f-4", 1050, 24, 12), prop(id, "f-2", 1200, 40, 10)],
+  }),
+  ordem(19, {
+    titulo: "Replantio do canteiro da entrada",
+    descricao: "Troca das plantas secas do canteiro da entrada social e adubação.",
+    local: "Entrada social",
+    categorias: [cat("jardinagem")],
+    urgencia: "NORMAL",
+    status: "EM_EXECUCAO",
+    prazoPropostasAte: h(-40),
+    createdHorasAtras: 75,
+    criadoPor: "u-zelador",
+    propostas: (id) => [prop(id, "f-5", 560, -8, 6, "ACEITA")],
+  }),
+  ordem(14, {
+    titulo: "Limpeza das caixas de gordura",
+    descricao: "Limpeza semestral das caixas de gordura dos blocos A e B.",
+    local: "Blocos A e B — térreo",
+    categorias: [cat("limpeza")],
+    urgencia: "NORMAL",
+    status: "CONCLUIDO",
+    prazoPropostasAte: h(-200),
+    createdHorasAtras: 230,
+    criadoPor: "u-zelador",
+    comprovantesPagamento: [pdf("recibo-limpa-tudo.pdf", "Carlos Mendes", 190, "PAGAMENTO")],
+    propostas: (id) => [prop(id, "f-5", 480, -210, 6, "ACEITA"), prop(id, "f-4", 520, -205, 8, "RECUSADA")],
+  }),
+  ordem(20, {
+    titulo: "Limpeza dos vidros da fachada",
+    descricao: "Limpeza externa dos vidros do hall. Cancelada: entrou no contrato mensal de limpeza.",
+    local: "Hall de entrada",
+    categorias: [cat("limpeza")],
+    urgencia: "NORMAL",
+    status: "CANCELADO",
+    prazoPropostasAte: h(-150),
+    createdHorasAtras: 170,
+    criadoPor: "u-zelador",
+  }),
+
+  // ───────── Solar do Farol (a administradora aprova) ─────────
   ordem(9, {
     titulo: "Bomba da piscina fazendo barulho e perdendo pressão",
     descricao: "A bomba do filtro da piscina está fazendo barulho alto e a água não circula direito. Pode ser rolamento ou o motor.",
@@ -335,9 +479,106 @@ export const ordens: Ordem[] = [
     status: "ABERTO",
     prazoPropostasAte: h(26),
     createdHorasAtras: 22,
-    condominio: condominios[1],
+    condominio: solar(),
     criadoPor: "u-fiscal",
     exigeNotaFiscal: true,
     propostas: (id) => [prop(id, "f-3", 980, 20, 4, "ENVIADA", "Troca do rolamento; se for o motor, orço à parte."), prop(id, "f-1", 1150, 30, 5), prop(id, "f-2", 1090, 18, 6)],
+  }),
+  ordem(23, {
+    titulo: "Rachadura na parede da garagem",
+    descricao: "Rachadura diagonal de cerca de 1,5 m na parede da garagem, perto da vaga 12. Precisa de avaliação antes do reparo.",
+    local: "Garagem — vaga 12",
+    categorias: [cat("infraestrutura")],
+    urgencia: "URGENTE",
+    status: "ABERTO",
+    prazoPropostasAte: h(5),
+    createdHorasAtras: 2,
+    condominio: solar(),
+    exigeNotaFiscal: true,
+  }),
+  ordem(24, {
+    titulo: "Câmeras da portaria fora do ar",
+    descricao: "O gravador das câmeras parou de gravar. Verificar HD e acesso remoto.",
+    local: "Portaria",
+    categorias: [cat("ti")],
+    urgencia: "NORMAL",
+    status: "ABERTO",
+    prazoPropostasAte: h(40),
+    createdHorasAtras: 6,
+    condominio: solar(),
+  }),
+  ordem(21, {
+    titulo: "Registro da cozinha do salão vazando",
+    descricao: "O registro da pia da cozinha do salão de festas vaza quando aberto.",
+    local: "Salão de festas — cozinha",
+    categorias: [cat("hidraulica")],
+    urgencia: "NORMAL",
+    status: "EM_EXECUCAO",
+    prazoPropostasAte: h(-20),
+    createdHorasAtras: 48,
+    condominio: solar(),
+    criadoPor: "u-fiscal",
+    exigeNotaFiscal: true,
+    propostas: (id) => [prop(id, "f-4", 350, -4, 2, "ACEITA"), prop(id, "f-3", 420, 10, 2, "RECUSADA")],
+  }),
+  ordem(25, {
+    titulo: "Pintura da guarita",
+    descricao: "Pintura interna e externa da guarita, com tratamento das paredes úmidas.",
+    local: "Guarita",
+    categorias: [cat("infraestrutura")],
+    urgencia: "NORMAL",
+    status: "EM_EXECUCAO",
+    prazoPropostasAte: h(-70),
+    createdHorasAtras: 100,
+    condominio: solar(),
+    criadoPor: "u-fiscal",
+    exigeNotaFiscal: true, // NF já anexada: a síndica ou a administradora podem concluir
+    notasFiscais: [pdf("nf-312-encanamentos-rapidos.pdf", "Encanamentos Rápidos", 12, "NOTA_FISCAL")],
+    comprovacoes: [anexo("guarita-pintada.jpg", "image/jpeg", 720, "Encanamentos Rápidos", 14)],
+    propostas: (id) => [prop(id, "f-4", 1400, -40, 16, "ACEITA"), prop(id, "f-1", 1650, -30, 20, "RECUSADA")],
+  }),
+  ordem(6, {
+    titulo: "Troca do motor do portão da garagem",
+    descricao: "Motor do portão automático parou de funcionar.",
+    local: "Portaria — portão da garagem",
+    categorias: [cat("eletrica")],
+    urgencia: "NORMAL",
+    status: "CONCLUIDO",
+    prazoPropostasAte: h(-200),
+    createdHorasAtras: 240,
+    condominio: solar(),
+    exigeNotaFiscal: true,
+    comprovacoes: [anexo("motor-instalado.jpg", "image/jpeg", 640, "Eletro Silva Instalações", 180)],
+    notasFiscais: [pdf("nota-fiscal-1873.pdf", "Eletro Silva Instalações", 178, "NOTA_FISCAL")],
+    comprovantesPagamento: [pdf("pix-eletro-silva.pdf", "Yasmin Almeida", 170, "PAGAMENTO")],
+    propostas: (id) => [prop(id, "f-1", 1900, -180, 6, "ACEITA"), prop(id, "f-2", 2050, -170, 8, "RECUSADA"), prop(id, "f-3", 2400, -160, 5, "RECUSADA")],
+  }),
+  ordem(22, {
+    titulo: "Tratamento da água da piscina",
+    descricao: "Água verde depois do feriado. Choque de cloro e limpeza do filtro.",
+    local: "Piscina",
+    categorias: [cat("piscina")],
+    urgencia: "NORMAL",
+    status: "CONCLUIDO",
+    prazoPropostasAte: h(-400),
+    createdHorasAtras: 420,
+    condominio: solar(),
+    criadoPor: "u-fiscal",
+    exigeNotaFiscal: true,
+    notasFiscais: [pdf("nf-hidro-master-552.pdf", "Hidro Master", 380, "NOTA_FISCAL")],
+    comprovantesPagamento: [pdf("boleto-pago-hidro-master.pdf", "Yasmin Almeida", 370, "PAGAMENTO")],
+    avaliacao: { nota: 4, comentario: "Resolveu em um dia, mas precisou voltar para ajustar o pH." },
+    propostas: (id) => [prop(id, "f-3", 450, -400, 6, "ACEITA")],
+  }),
+  ordem(7, {
+    titulo: "Vazamento na cobertura",
+    descricao: "Infiltração em dois pontos da laje da cobertura. Cancelado: coberto pelo seguro do condomínio.",
+    local: "Cobertura",
+    categorias: [cat("infraestrutura")],
+    urgencia: "NORMAL",
+    status: "CANCELADO",
+    prazoPropostasAte: h(-100),
+    createdHorasAtras: 150,
+    condominio: solar(),
   }),
 ];

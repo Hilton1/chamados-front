@@ -49,18 +49,53 @@ Cancelada: administradora, síndico ou aprovador, em qualquer etapa antes da con
 
 O prestador acompanha tudo em `/propostas` (e vê o comprovante de pagamento quando a OS é concluída). O painel de cada perfil mostra, na coluna **Atenção**, o que espera por ele (decisão de aprovação, NF pendente, conclusão, avaliação, OS sem propostas).
 
-## 4. Roteiro de teste no mock
+## 4. Catálogo de demonstração (mock)
 
-No menu do usuário, "Entrar como" troca de conta **sem recarregar**, então o que um perfil faz aparece para o outro.
+No menu do usuário, **"Entrar como"** troca de pessoa sem recarregar (o que um perfil faz aparece para o outro) e **"Atuando como"** troca o perfil ativo. Recarregar a página volta tudo ao estado abaixo.
 
-1. **Yasmin (administradora):** Cadastros → Tipos de serviço → criar "Elevador"; Pessoas → nova pessoa com dois vínculos; Prestadores → aprovar "Piscinas Azul"; cadastrar um prestador; OS #109 (Solar do Farol, aprovadora = administradora) → aprovar direto.
-2. **Antônio (zelador):** Nova OS mostra só Limpeza e Jardinagem.
-3. **Marta:** "Atuando como" alterna entre síndica (Solar do Farol) e fiscal (Palmeiras).
-4. **Carlos (aprovador do Palmeiras):** OS #102 → reprovar com motivo.
-5. **Yasmin:** OS #102 → transferir outra proposta. **Carlos:** aprovar.
-6. **Carlos:** OS #105 → "Marcar como concluída" travado (falta NF).
-7. **Raimundo (prestador):** Propostas → #105 → anexar nota fiscal.
-8. **Carlos:** OS #105 → concluir anexando o comprovante de pagamento → avaliar.
+**Condomínios:** Residencial Jardim das Palmeiras (aprova: **Carlos**, síndico) e Edifício Solar do Farol (aprova: **a própria administradora**; Marta é a síndica).
+**Pessoas:** Yasmin (administradora) · Carlos (síndico do Palmeiras) · Marta (fiscal no Palmeiras e síndica no Solar) · Antônio (zelador do Palmeiras) · Raimundo (prestador Eletro Silva: elétrica e infraestrutura).
+
+| OS | Condomínio | Situação | O que mostra |
+|---|---|---|---|
+| #101 | Palmeiras | Recebendo propostas · urgente | 2 de 3 propostas (aviso de mínimo) |
+| #102 | Palmeiras | Em aprovação · urgente | Carlos aprova ou reprova; proposta do Raimundo "Em aprovação" |
+| #103 | Palmeiras | Recebendo | Raimundo já enviou (editar proposta); aberta pela fiscal |
+| #104 | Palmeiras | Recebendo · sem propostas | **Formulário** para devolver; exige NF; Raimundo envia a primeira |
+| #105 | Palmeiras | Em execução | **NF pendente**: conclusão travada; Raimundo precisa anexar |
+| #108 | Palmeiras | Recebendo · 3 propostas | Aberta pelo zelador |
+| #110 | Palmeiras | Recebendo | **Reprovada** pelo Carlos (motivo); admin transfere outra; Raimundo vê "não aprovada" |
+| #111 | Palmeiras | Em execução | **Não exige NF**: conclui direto com o comprovante; Raimundo "não selecionada" |
+| #112 | Palmeiras | Em execução | **NF anexada** pelo Raimundo: pronta para concluir |
+| #113 | Palmeiras | Concluída · avaliada | NF + comprovante de pagamento + avaliação 5 |
+| #114 | Palmeiras | Concluída · sem avaliação | Aberta pelo zelador; Carlos/admin avaliam |
+| #115 | Palmeiras | Cancelada | Raimundo vê "OS cancelada" |
+| #116 | Palmeiras | Recebendo · urgente | Raimundo **cancelou** a proposta e pode reenviar |
+| #117 | Palmeiras | Recebendo · sem propostas | Jardinagem, aberta pelo zelador |
+| #118 | Palmeiras | Em aprovação | Limpeza do zelador esperando o Carlos |
+| #119 | Palmeiras | Em execução | Jardinagem do zelador, sem exigir NF |
+| #120 | Palmeiras | Cancelada | Do zelador |
+| #109 | Solar | Recebendo · 3 propostas | **Administradora aprova direto** (sem transferir) |
+| #123 | Solar | Recebendo · sem propostas · urgente | Infraestrutura no mural do Raimundo |
+| #124 | Solar | Recebendo · sem propostas | **TI (uso interno)**: só a administradora abre |
+| #121 | Solar | Em execução | NF pendente |
+| #125 | Solar | Em execução | NF anexada: Marta (síndica) ou admin concluem |
+| #106 | Solar | Concluída · sem avaliação | NF + pagamento; serviço do Raimundo |
+| #122 | Solar | Concluída · avaliada | Piscina, avaliação 4 |
+| #107 | Solar | Cancelada | — |
+
+**O que cada pessoa encontra:**
+
+| Pessoa | Vê | Pode agir em |
+|---|---|---|
+| Yasmin (administradora) | Todas | Transferir (#101, #103, #104, #108, #110, #116, #117), aprovar direto (#109), concluir (#111, #112, #119, #125; #105 e #121 travadas pela NF), avaliar (#106, #114), cancelar |
+| Carlos (síndico, aprova no Palmeiras) | Todas do Palmeiras | Aprovar/reprovar (#102, #118), concluir, avaliar (#114), cancelar |
+| Marta como síndica (Solar) | Todas do Solar | Concluir (#125), avaliar (#106), cancelar; não aprova (quem aprova é a administradora) |
+| Marta como fiscal (Palmeiras) | Todas do Palmeiras | Só acompanha e abre OS |
+| Antônio (zelador) | As 6 que abriu (#108, #114, #117–#120), uma em cada situação | Só acompanha e abre OS de Limpeza/Jardinagem |
+| Raimundo (prestador) | Mural: #103, #104, #109, #110, #116, #123 · Propostas: #102, #105, #106, #111–#113, #115, #125 | Enviar (#104 com formulário, #123), editar (#103, #109), reenviar (#116), anexar NF (#105) |
+
+**Roteiro sugerido para a apresentação:** Yasmin aprova o autocadastro "Piscinas Azul" e transfere a #110 → Carlos aprova a #102 → Raimundo anexa a NF da #105 → Carlos conclui a #105 com o comprovante e avalia → Yasmin aprova direto a #109 → Marta alterna para fiscal e abre uma OS.
 
 ## 5. Ainda não coberto (decidir ou fazer depois)
 

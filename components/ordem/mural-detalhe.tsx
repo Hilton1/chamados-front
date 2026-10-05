@@ -45,6 +45,8 @@ export function MuralDetalhe({ id }: { id: string }) {
   const router = useRouter();
 
   const propostaAtiva = c?.minhaProposta && c.minhaProposta.status !== "CANCELADA" ? c.minhaProposta : undefined;
+  // Reprovada pelo aprovador do condomínio: não dá para editar nem reenviar nesta OS.
+  const reprovada = c?.minhaProposta?.status === "RECUSADA" ? c.minhaProposta : undefined;
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [erroArquivo, setErroArquivo] = useState<string>();
   // Com formulário na ordem, a proposta precisa de pelo menos um arquivo (novo ou já enviado).
@@ -123,7 +125,12 @@ export function MuralDetalhe({ id }: { id: string }) {
         <Card className="order-first lg:sticky lg:top-6 lg:order-last">
           <CardHeader title={propostaAtiva ? "Sua proposta" : "Enviar proposta"} />
           <CardBody>
-            {encerrado && !propostaAtiva ? (
+            {reprovada ? (
+              <div className="space-y-2 text-sm">
+                <p><strong>Sua proposta não foi aprovada.</strong> A administradora pode escolher outra proposta desta OS.</p>
+                {reprovada.motivoRecusa && <p className="text-ink-soft">Motivo informado: “{reprovada.motivoRecusa}”</p>}
+              </div>
+            ) : encerrado && !propostaAtiva ? (
               <p className="text-sm text-ink-soft">Esta OS não recebe mais propostas.</p>
             ) : (
               <form
@@ -253,7 +260,7 @@ export function MuralDetalhe({ id }: { id: string }) {
         </div>
       </div>
 
-      {!encerrado && (
+      {!encerrado && !reprovada && (
         <BarraAcao>
           <Button type="submit" form="form-proposta" size="xl" variant="accent" className="w-full" loading={enviar.isPending}>
             {propostaAtiva ? "Atualizar proposta" : "Enviar proposta"}

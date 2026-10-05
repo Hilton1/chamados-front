@@ -451,10 +451,10 @@ export async function createOrdem(input: NovaOrdemInput): Promise<Ordem> {
     if (cats.length === 0) throw conflito("SEM_TIPO", "Escolha pelo menos um tipo de serviço.");
     if (cats.some((c) => !podeAbrirCategoria(me.perfil, c)))
       throw new ApiError(403, "TIPO_NAO_PERMITIDO", "Seu perfil não pode abrir OS de um dos tipos escolhidos.");
-    const n = mock.ordens.length + 1;
+    const n = Math.max(0, ...mock.ordens.map((x) => x.numero - 100)) + 1;
     const urgente = input.urgencia === "URGENTE";
     const nova: Ordem = {
-      id: `ch-${n}`,
+      id: `os-${n}`,
       numero: 100 + n,
       condominio: mock.condominio(input.condominioId),
       categorias: cats,

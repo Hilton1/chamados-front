@@ -3,7 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { setTokenGetter } from "@/lib/api";
+import { ApiError, setTokenGetter } from "@/lib/api";
 
 /** Entrega o token da sessão Clerk ao cliente HTTP (só existe em modo real). */
 export function ApiAuthBridge() {
@@ -19,7 +19,12 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: false },
+          queries: {
+            staleTime: 15_000,
+            // Erro 4xx (não encontrado, sem permissão…) não melhora tentando de novo.
+            retry: (falhas, erro) => !(erro instanceof ApiError && erro.status < 500) && falhas < 1,
+            refetchOnWindowFocus: false,
+          },
         },
       }),
   );

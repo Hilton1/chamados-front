@@ -55,7 +55,9 @@ export function acoesOrdem(me: Me, o: Ordem) {
   return {
     /** Administradora escolhe a proposta e transfere para quem aprova (se não for ela mesma). */
     transferir: me.perfil === "ADMIN" && s === "ABERTO" && !administradoraAprova,
-    aprovar: aprovador && (s === "AGUARDANDO_APROVACAO" || (s === "ABERTO" && administradoraAprova)),
+    aprovar:
+      aprovador &&
+      (s === "AGUARDANDO_APROVACAO" || (s === "ABERTO" && administradoraAprova && o.propostas.some((p) => p.status === "ENVIADA"))),
     reprovar: aprovador && s === "AGUARDANDO_APROVACAO",
     whatsapp: gestor && s === "EM_EXECUCAO",
     concluir: gestor && s === "EM_EXECUCAO",

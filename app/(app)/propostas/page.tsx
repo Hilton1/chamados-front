@@ -23,7 +23,11 @@ function Linha({ c }: { c: Ordem }) {
       </div>
       <div className="shrink-0 space-y-1 text-right">
         <p className="font-num font-semibold">{formatBRL(p.valor)}</p>
-        <PropostaTag status={p.status} variant="dot" />
+        {c.status === "CANCELADO" ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink"><span className="size-1.5 rounded-full bg-st-cancel" aria-hidden />OS cancelada</span>
+        ) : (
+          <PropostaTag status={p.status} variant="dot" />
+        )}
         <p className="text-xs text-ink-soft">
           <span className="font-num">{formatDataHora(p.createdAt)}</span>
         </p>
@@ -38,12 +42,14 @@ export default function MinhasPropostasPage() {
 
   const andamento = lista.filter((c) => c.minhaProposta?.status === "ACEITA" && c.status === "EM_EXECUCAO");
   const decisao = lista.filter((c) => ["ENVIADA", "TRANSFERIDA"].includes(c.minhaProposta!.status) && ["ABERTO", "AGUARDANDO_APROVACAO"].includes(c.status));
-  const encerradas = lista.filter((c) => !andamento.includes(c) && !decisao.includes(c));
+  const concluidos = lista.filter((c) => c.minhaProposta?.status === "ACEITA" && c.status === "CONCLUIDO");
+  const encerradas = lista.filter((c) => !andamento.includes(c) && !decisao.includes(c) && !concluidos.includes(c));
 
   const grupos = [
     { titulo: "Serviços em andamento", itens: andamento },
     { titulo: "Aguardando decisão", itens: decisao },
-    { titulo: "Encerradas", itens: encerradas },
+    { titulo: "Serviços concluídos", itens: concluidos },
+    { titulo: "Não selecionadas, canceladas ou encerradas", itens: encerradas },
   ].filter((g) => g.itens.length > 0);
 
   return (
