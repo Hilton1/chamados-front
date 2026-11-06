@@ -34,8 +34,11 @@ export const acceptPara = (tipo: TipoAnexo) =>
 export function validarArquivo(f: File, tipo: TipoAnexo): string | undefined {
   const r = ARQUIVOS[tipo];
   const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!r.mimes.includes(f.type) && !r.extensoes.includes(ext)) return `"${f.name}": use ${r.descricao}.`;
-  if (f.size > ARQUIVO_MAX_BYTES) return `"${f.name}" passa de 5 MB.`;
+  if (!r.mimes.includes(f.type) && !r.extensoes.includes(ext))
+    return `"${f.name}" não é aceito aqui. Use ${r.descricao}.`;
+  if (f.size === 0) return `"${f.name}" está vazio ou não pôde ser lido. Escolha o arquivo de novo.`;
+  if (f.size > ARQUIVO_MAX_BYTES)
+    return `"${f.name}" tem ${(f.size / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB e o limite é 5 MB. Reduza o arquivo (ou tire a foto em resolução menor).`;
 }
 
 /** Tipo MIME para exibir/gravar quando o navegador não informou. */

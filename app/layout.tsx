@@ -3,6 +3,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Geist, Geist_Mono } from "next/font/google";
 import { DemoBanner } from "@/components/demo-banner";
 import { ApiAuthBridge, QueryProvider } from "@/components/providers";
+import { Toaster } from "@/components/ui/toast";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { IS_MOCK } from "@/lib/env";
 import "./globals.css";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <QueryProvider>
       <DemoBanner />
       {children}
+      <Toaster />
     </QueryProvider>
   );
   return (

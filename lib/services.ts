@@ -443,7 +443,10 @@ export async function getOrdem(id: string): Promise<Ordem> {
   return api.get<Ordem>(`/ordens/${id}`);
 }
 
-export async function createOrdem(input: NovaOrdemInput): Promise<Ordem> {
+/** A ordem de serviço já existe quando os anexos sobem: se algum falhar, avisa em vez de dar erro (repetir duplicaria a ordem). */
+export type OrdemCriada = Ordem & { anexosNaoEnviados?: { total: number; erro: unknown } };
+
+export async function createOrdem(input: NovaOrdemInput): Promise<OrdemCriada> {
   if (IS_MOCK) {
     await delay(500);
     const me = meMock();
@@ -480,9 +483,20 @@ export async function createOrdem(input: NovaOrdemInput): Promise<Ordem> {
     return clone(nova);
   }
   const { fotos, formularios, ...campos } = input;
-  const criada = await api.post<Ordem>("/ordens", campos);
-  await enviarArquivos(`/ordens/${criada.id}/anexos`, fotos);
-  await enviarArquivos(`/ordens/${criada.id}/formularios`, formularios);
+  const criada: OrdemCriada = await api.post<Ordem>("/ordens", campos);
+  let falhas = 0;
+  let erro: unknown;
+  for (const [path, arquivos] of [["anexos", fotos], ["formularios", formularios]] as const) {
+    for (const f of arquivos) {
+      try {
+        await enviarArquivos(`/ordens/${criada.id}/${path}`, [f]);
+      } catch (e) {
+        falhas++;
+        erro ??= e;
+      }
+    }
+  }
+  if (falhas > 0) criada.anexosNaoEnviados = { total: falhas, erro };
   return criada;
 }
 

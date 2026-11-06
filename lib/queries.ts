@@ -18,6 +18,18 @@ import {
 } from "@/lib/services";
 import type { FiltroOrdens, FiltroPrestadores } from "@/types";
 
+declare module "@tanstack/react-query" {
+  interface Register {
+    /** Lido pelo MutationCache em components/providers.tsx. */
+    mutationMeta: {
+      /** Aviso curto depois de dar certo ("Proposta enviada."). */
+      sucesso?: string;
+      /** O formulário já mostra o erro perto dos campos: não repete em aviso. */
+      erroInline?: boolean;
+    };
+  }
+}
+
 export const useOrdens = (f: FiltroOrdens = {}) =>
   useQuery({
     queryKey: ["ordens", f],
