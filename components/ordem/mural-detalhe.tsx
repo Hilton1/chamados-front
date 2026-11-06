@@ -1,5 +1,6 @@
 "use client";
 
+import { FotosOrdem } from "@/components/ordem/fotos-ordem";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { nomesCategorias } from "@/lib/perfil";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -237,15 +238,7 @@ export function MuralDetalhe({ id }: { id: string }) {
                   <strong>Exige nota fiscal.</strong> Se a sua proposta for aprovada, anexe a nota antes da conclusão do serviço.
                 </p>
               )}
-              {c.fotos.length > 0 && (
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {c.fotos.map((f, i) => (
-                    <li key={f} className="grid aspect-square place-items-center rounded-control border border-line bg-[repeating-linear-gradient(135deg,var(--line)_0_1px,transparent_1px_7px)] text-[11px] text-ink-soft">
-                      foto {i + 1}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <FotosOrdem fotos={c.fotos} />
             </CardBody>
           </Card>
 

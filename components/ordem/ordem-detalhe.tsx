@@ -1,5 +1,6 @@
 "use client";
 
+import { FotosOrdem } from "@/components/ordem/fotos-ordem";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -189,18 +190,7 @@ export function OrdemDetalhe({ id }: { id: string }) {
             <p className="mt-3 text-sm text-ink-soft">
               Aberta por {c.criadoPor.nome}, {tempoRelativo(c.createdAt)}.
             </p>
-            {c.fotos.length > 0 && (
-              <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {c.fotos.map((f, i) => (
-                  <li
-                    key={f}
-                    className="grid aspect-square place-items-center rounded-control border border-line bg-[repeating-linear-gradient(135deg,var(--line)_0_1px,transparent_1px_7px)] text-[11px] text-ink-soft"
-                  >
-                    foto {i + 1}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <FotosOrdem fotos={c.fotos} className="mt-4" />
             {c.formularios.length > 0 && (
               <div className="mt-5 space-y-2">
                 <p className="text-sm font-medium">Formulário para o prestador</p>
