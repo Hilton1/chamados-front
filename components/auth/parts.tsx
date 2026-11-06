@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -9,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 export interface FlowResult {
   erro?: string;
+  /** Próxima ação sugerida junto do erro (ex.: "Criar conta" quando o e-mail não tem conta). */
+  link?: { href: string; rotulo: string };
   proximo?: "codigo";
 }
 
@@ -65,11 +68,19 @@ export function AuthHeading({ title, subtitle }: { title: string; subtitle?: str
   );
 }
 
-export function FormError({ children }: { children?: string }) {
+export function FormError({ children, link }: { children?: string; link?: FlowResult["link"] }) {
   if (!children) return null;
   return (
     <div role="alert" className="rounded-control bg-urgent/10 px-3.5 py-2.5 text-sm text-urgent">
       {children}
+      {link && (
+        <>
+          {" "}
+          <Link href={link.href} className="font-medium underline underline-offset-2">
+            {link.rotulo}
+          </Link>
+        </>
+      )}
     </div>
   );
 }
@@ -122,6 +133,7 @@ export function CodeStep({
   onResend,
   onBack,
   erro,
+  link,
   loading,
 }: {
   email: string;
@@ -129,6 +141,7 @@ export function CodeStep({
   onResend: () => void;
   onBack: () => void;
   erro?: string;
+  link?: FlowResult["link"];
   loading?: boolean;
 }) {
   const [code, setCode] = useState("");
@@ -141,7 +154,7 @@ export function CodeStep({
       className="space-y-4"
     >
       <AuthHeading title="Confira seu e-mail" subtitle={`Enviamos um código de 6 dígitos para ${email}.`} />
-      <FormError>{erro}</FormError>
+      <FormError link={link}>{erro}</FormError>
       <Input
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -157,7 +170,7 @@ export function CodeStep({
       </Button>
       <div className="flex justify-between text-sm">
         <button type="button" onClick={onBack} className="text-ink-soft hover:text-ink">Voltar</button>
-        <button type="button" onClick={onResend} className="font-medium text-ink underline underline-offset-2">Reenviar código</button>
+        <button type="button" onClick={onResend} disabled={loading} className="font-medium text-ink underline underline-offset-2 disabled:opacity-50">Reenviar código</button>
       </div>
     </form>
   );

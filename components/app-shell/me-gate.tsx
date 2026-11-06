@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { gravarPerfilAtivo, lerPerfilAtivo, resolverMe } from "@/lib/contexto";
@@ -37,17 +37,93 @@ function FullScreen({ children }: { children: ReactNode }) {
   );
 }
 
+// A API no Render (plano gratuito) leva ~50 s para acordar e responde 502/erro de rede enquanto isso.
+const ESPERA_MAXIMA_MS = 90_000;
+const PREVISAO_MS = 60_000; // só para a barra de progresso
+
+/** Erro que vale tentar de novo: rede, 5xx, 408 e 429. 401/403/404 são respostas definitivas. */
+function transitorio(e: unknown) {
+  if (!(e instanceof ApiError)) return true;
+  return e.status >= 500 || e.status === 408 || e.status === 429;
+}
+
+const TICK_MS = 500;
+
+/** Montado a cada rodada de tentativas; conta o tempo desde que apareceu. */
+function Conectando() {
+  const [ticks, setTicks] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTicks((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, []);
+  const passou = ticks * TICK_MS;
+  // Avança rápido no começo e desacelera, sem nunca chegar a 100% antes de responder.
+  const progresso = Math.min(0.95, 1 - Math.exp(-passou / (PREVISAO_MS / 2.5)));
+  return (
+    <FullScreen>
+      <Loader2 className="size-6 animate-spin text-brand-600" aria-hidden />
+      <h1 className="font-display text-2xl">Conectando ao servidor…</h1>
+      <p className="max-w-sm text-sm text-ink-soft" aria-live="polite">
+        {passou < 15_000
+          ? "O servidor estava em repouso e está acordando. Isso costuma levar menos de 1 minuto."
+          : passou < 45_000
+            ? "Quase lá. Continuamos tentando automaticamente."
+            : "Está demorando mais que o normal, mas ainda estamos tentando."}
+      </p>
+      <div
+        className="h-1.5 w-56 overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-label="Conectando ao servidor"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progresso * 100)}
+      >
+        <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${progresso * 100}%` }} />
+      </div>
+    </FullScreen>
+  );
+}
+
 function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [preferido, setPreferido] = useState<Perfil | null>(lerPerfilAtivo);
-  const { data: meApi, error, refetch, isFetching } = useQuery({
+  // Momento da 1ª falha transitória; zerado em "Tentar novamente" para ganhar mais 90 s.
+  const primeiraFalha = useRef<number | null>(null);
+  const { data: meApi, error, refetch, isFetching, fetchStatus, failureCount } = useQuery({
     queryKey: ["me"],
-    queryFn: getMe,
+    queryFn: async () => {
+      const r = await getMe();
+      primeiraFalha.current = null; // respondeu: a próxima instabilidade ganha 90 s inteiros
+      return r;
+    },
     enabled,
-    retry: false,
+    retry: (_n, e) => {
+      if (!transitorio(e)) return false;
+      primeiraFalha.current ??= Date.now();
+      return Date.now() - primeiraFalha.current < ESPERA_MAXIMA_MS;
+    },
+    retryDelay: (n) => Math.min(1_500 * 2 ** n, 8_000),
     staleTime: 60_000,
   });
+  // "Conectando…" a partir da 1ª falha transitória, enquanto a rodada de tentativas continua
+  // (inclui "paused", quando o navegador está sem internet).
+  // A própria requisição já repete por ~1 min (lib/api.ts): sem resposta em 3 s, mostra o "Conectando…".
+  const [demorando, setDemorando] = useState(false);
+  const carregando = fetchStatus !== "idle" && !meApi;
+  useEffect(() => {
+    if (!carregando) return;
+    const t = setTimeout(() => setDemorando(true), 3_000);
+    return () => {
+      clearTimeout(t);
+      setDemorando(false);
+    };
+  }, [carregando]);
+  const tentando = carregando && (failureCount > 0 || demorando);
+  const tentarNovamente = () => {
+    primeiraFalha.current = null;
+    void refetch();
+  };
 
   // Conta trocada (só no mock): o perfil preferido da conta anterior não vale mais.
   const [contaAnterior, setContaAnterior] = useState<string>();
@@ -100,14 +176,16 @@ function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactN
 
   if (ctx) return <MeContext.Provider value={ctx}>{children}</MeContext.Provider>;
 
+  if (tentando && !meApi) return <Conectando />;
+
   if (error && !semCadastro)
     return (
       <FullScreen>
         <h1 className="font-display text-2xl">Não foi possível carregar seu perfil</h1>
         <p className="max-w-sm text-sm text-ink-soft">
-          Se o servidor estava inativo, a primeira conexão pode levar cerca de 1 minuto.
+          O servidor não respondeu a tempo. Confira sua internet e tente de novo; se ele estava em repouso, a próxima tentativa costuma funcionar.
         </p>
-        <Button onClick={() => refetch()} loading={isFetching}>Tentar novamente</Button>
+        <Button variant="accent" onClick={tentarNovamente} loading={isFetching}>Tentar novamente</Button>
       </FullScreen>
     );
 

@@ -10,9 +10,18 @@ const rotaPublica = createRouteMatcher([
   "/sso-callback(.*)",
 ]);
 
+// Telas de login/cadastro: quem já tem sessão vai direto para o início (evita o erro
+// "session_exists" do Clerk). Não inclui /cadastro/prestador nem /sso-callback.
+const telaDeAcesso = createRouteMatcher(["/entrar(.*)", "/cadastro"]);
+
 export default IS_MOCK
   ? () => NextResponse.next()
   : clerkMiddleware(async (auth, req) => {
+      if (telaDeAcesso(req)) {
+        const { userId } = await auth();
+        if (userId) return NextResponse.redirect(new URL("/", req.url));
+        return;
+      }
       if (!rotaPublica(req)) await auth.protect();
     });
 
