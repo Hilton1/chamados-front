@@ -10,21 +10,22 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useMe } from "@/components/app-shell/me-gate";
 import { EscolherArquivos } from "@/components/ordem/arquivos";
-import { FormError } from "@/components/auth/parts";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
 import { Mapa } from "@/components/mapa";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/card";
 import { SimNao } from "@/components/ui/escolha";
 import { BarraAcao } from "@/components/ui/extras";
+import { toast } from "@/components/ui/toast";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { errosDeCampo, mensagemErro } from "@/lib/api";
+import { validarArquivo } from "@/lib/arquivos";
 import { categoriasPermitidas, podeAbrirOrdem, podeAnexarFormulario } from "@/lib/perfil";
 import { useCategorias } from "@/lib/queries";
 import { createOrdem } from "@/lib/services";
 import { cn } from "@/lib/utils";
 
 const MAX_FOTOS = 6;
-const MAX_BYTES = 5 * 1024 * 1024;
-const TIPOS = ["image/jpeg", "image/png"];
 
 // Ícone pelo slug; tipos novos cadastrados pela administradora usam a chave inglesa.
 const ICONE: Record<string, LucideIcon> = { eletrica: Zap, hidraulica: Droplets, limpeza: Sparkles, infraestrutura: Hammer, ti: Monitor, piscina: Waves, jardinagem: Trees, dedetizacao: Bug };
@@ -47,7 +48,8 @@ export default function NovoOrdemPage() {
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
-  const { data: todas = [] } = useCategorias();
+  const consultaCategorias = useCategorias();
+  const todas = consultaCategorias.data ?? [];
   const categorias = categoriasPermitidas(me.perfil, todas);
 
   const [passo, setPasso] = useState<1 | 2>(1);
@@ -62,6 +64,7 @@ export default function NovoOrdemPage() {
     handleSubmit,
     control,
     trigger,
+    setError,
     formState: { errors },
   } = useForm<Dados>({
     resolver: zodResolver(schema),
@@ -81,19 +84,35 @@ export default function NovoOrdemPage() {
     mutationFn: (d: Dados) => createOrdem({ ...schema.parse(d), fotos, formularios }),
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: ["ordens"] });
+      if (c.anexosNaoEnviados) {
+        const n = c.anexosNaoEnviados.total;
+        toast.erro(
+          `A ordem de serviço foi aberta, mas ${n === 1 ? "1 arquivo não foi enviado" : `${n} arquivos não foram enviados`}. ${mensagemErro(c.anexosNaoEnviados.erro)}`,
+        );
+      } else toast.sucesso("Ordem de serviço aberta.");
       router.push(`/ordens/${c.id}`);
     },
+    onError: (e) => {
+      // Erros de campo vindos da API vão para os campos; a mensagem geral fica no topo do formulário.
+      for (const [campo, msg] of Object.entries(errosDeCampo(e)))
+        if (campo in schema.shape) setError(campo as keyof Dados, { message: msg });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    meta: { erroInline: true },
   });
 
   function adicionarFotos(lista: FileList | null) {
     if (!lista) return;
-    setErroFotos(undefined);
+    const problemas: string[] = [];
     const validas: File[] = [];
     for (const f of Array.from(lista)) {
-      if (!TIPOS.includes(f.type)) setErroFotos("Use apenas fotos JPG ou PNG.");
-      else if (f.size > MAX_BYTES) setErroFotos(`"${f.name}" passa de 5 MB.`);
+      const problema = validarArquivo(f, "ABERTURA");
+      if (problema) problemas.push(problema);
       else validas.push(f);
     }
+    const sobra = fotos.length + validas.length - MAX_FOTOS;
+    if (sobra > 0) problemas.push(`Dá para anexar até ${MAX_FOTOS} fotos; ${sobra === 1 ? "1 ficou" : `${sobra} ficaram`} de fora.`);
+    setErroFotos(problemas.length ? problemas.join(" ") : undefined);
     setFotos((atual) => [...atual, ...validas].slice(0, MAX_FOTOS));
   }
 
@@ -118,12 +137,15 @@ export default function NovoOrdemPage() {
       </div>
 
       <form id="form-ordem" onSubmit={handleSubmit((d) => criar.mutate(d))} noValidate className="space-y-6">
-        <FormError>{criar.error?.message}</FormError>
+        <ErroEnvio erro={criar.error} />
 
         <div className={cn("space-y-6", passo !== 1 && "hidden")}>
           <fieldset>
             <legend className="mb-1 text-sm font-medium">Tipos de serviço <span className="text-urgent">*</span></legend>
             <p className="mb-2.5 text-sm text-ink-soft">Marque todos que a ordem de serviço envolve. Prestadores de qualquer um deles veem a ordem de serviço no mural.</p>
+            {consultaCategorias.isError && (
+              <ErroConsulta compacto consulta={consultaCategorias} className="mb-2.5" />
+            )}
             <Controller
               control={control}
               name="categoriaIds"
@@ -261,7 +283,10 @@ export default function NovoOrdemPage() {
                     <img src={src} alt={`Foto ${i + 1}`} className="size-full object-cover" />
                     <button
                       type="button"
-                      onClick={() => setFotos((f) => f.filter((_, j) => j !== i))}
+                      onClick={() => {
+                        setErroFotos(undefined);
+                        setFotos((f) => f.filter((_, j) => j !== i));
+                      }}
                       aria-label={`Remover foto ${i + 1}`}
                       className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-ink/75 text-white"
                     >

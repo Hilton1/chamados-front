@@ -122,3 +122,116 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/*
+ * Movimento — contido, no estilo Linear/Vercel: 150–250 ms, ease-out, deslocamentos de poucos pixels.
+ * Só opacidade e transform (não mexe no layout). Tudo some com prefers-reduced-motion (fim do arquivo).
+ */
+@theme {
+  --ease-saida: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-entrar: entrar 220ms var(--ease-saida) backwards;
+  --animate-surgir: surgir 160ms var(--ease-saida) backwards;
+  /* Troca de tela: só opacidade (transform no contêiner deslocaria a <BarraAcao> fixa durante a animação). */
+  --animate-aparecer: aparecer 200ms ease-out backwards;
+  --animate-brilho: brilho 1.4s ease-in-out infinite;
+
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes brilho {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* Entrada escalonada de listas de cards: cada item atrasa 40 ms, até o 6º (o resto entra junto). */
+@utility entra-escalonado {
+  animation: var(--animate-entrar);
+  &:nth-child(2) { animation-delay: 40ms; }
+  &:nth-child(3) { animation-delay: 80ms; }
+  &:nth-child(4) { animation-delay: 120ms; }
+  &:nth-child(5) { animation-delay: 160ms; }
+  &:nth-child(n + 6) { animation-delay: 200ms; }
+}
+
+/*
+ * Janelas (<dialog> nativo): bottom sheet sobe no celular; no desktop aparece com fade + leve escala.
+ * Abrir usa @starting-style; fechar usa transition-behavior: allow-discrete em display/overlay
+ * (navegadores sem suporte simplesmente abrem e fecham sem animação).
+ */
+dialog.janela {
+  transform: translateY(100%);
+  transition:
+    transform 240ms var(--ease-saida),
+    opacity 200ms var(--ease-saida),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+dialog.janela[open] {
+  transform: none;
+}
+@starting-style {
+  dialog.janela[open] {
+    transform: translateY(100%);
+  }
+}
+@media (min-width: 768px) {
+  dialog.janela {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transition-duration: 180ms;
+  }
+  dialog.janela[open] {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    dialog.janela[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+dialog.janela::backdrop {
+  background-color: rgb(14 17 22 / 0);
+  transition:
+    background-color 200ms ease-out,
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+dialog.janela[open]::backdrop {
+  background-color: rgb(14 17 22 / 0.4);
+}
+@starting-style {
+  dialog.janela[open]::backdrop {
+    background-color: rgb(14 17 22 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

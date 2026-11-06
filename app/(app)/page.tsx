@@ -1,12 +1,14 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useMe } from "@/components/app-shell/me-gate";
 import { OrdemCard } from "@/components/ordem/ordem-card";
 import { buttonVariants } from "@/components/ui/button";
-import { PageHeader, SectionLabel, Skeleton } from "@/components/ui/card";
+import { EmptyState, PageHeader, SectionLabel, SkeletonCards } from "@/components/ui/card";
 import { formatDataLonga, saudacao, tempoRelativo } from "@/lib/format";
 import { acoesOrdem, nomeAprovador, podeAbrirOrdem } from "@/lib/perfil";
+import { ErroConsulta } from "@/components/estado-erro";
 import { useOrdens } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Me, Ordem } from "@/types";
@@ -56,7 +58,8 @@ function avisosPara(me: Me, todos: Ordem[]): Aviso[] {
 
 export default function PainelPage() {
   const me = useMe();
-  const { data, isLoading } = useOrdens();
+  const consulta = useOrdens();
+  const { data, isLoading } = consulta;
 
   const ordens = (data ?? []).filter(ativo);
   const conta = (s: Ordem["status"]) => ordens.filter((c) => c.status === s).length;
@@ -114,7 +117,9 @@ export default function PainelPage() {
       )}
 
       {isLoading ? (
-        <Skeleton className="h-64" />
+        <SkeletonCards quantidade={3} />
+      ) : !data ? (
+        <ErroConsulta consulta={consulta} titulo="Não foi possível carregar o painel" />
       ) : (
         <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-8 lg:items-start", avisos.length > 0 && "lg:grid-cols-[minmax(0,1fr)_18rem]")}>
           <div className="space-y-8">
@@ -138,9 +143,12 @@ export default function PainelPage() {
               <Link href="/ordens" className={buttonVariants({ variant: "outline" })}>Ver todas as ordens de serviço</Link>
             )}
             {agora.length === 0 && acompanhando.length === 0 && (
-              <p className="rounded-card border border-dashed border-ink/20 bg-surface px-6 py-12 text-center text-ink-soft">
-                Tudo em dia por aqui. Quando abrir uma ordem de serviço, ela aparece nesta tela.
-              </p>
+              <EmptyState
+                icon={CircleCheck}
+                title="Tudo em dia por aqui"
+                description="Quando abrir uma ordem de serviço, ela aparece nesta tela."
+                action={podeAbrirOrdem(me.perfil) && <Link href="/ordens/nova" className={buttonVariants({ variant: "accent" })}>Abrir ordem de serviço</Link>}
+              />
             )}
           </div>
 

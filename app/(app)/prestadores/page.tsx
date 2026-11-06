@@ -1,15 +1,16 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/card";
+import { EmptyState, PageHeader, SkeletonLinhas } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { Busca, Chip, Linhas } from "@/components/ui/lista";
 import { SeloPrestador } from "@/components/prestador/selo-prestador";
 import { formatTelefone } from "@/lib/format";
+import { ErroConsulta } from "@/components/estado-erro";
 import { usePrestadores, useTodasCategorias } from "@/lib/queries";
 import type { FiltroPrestadores } from "@/types";
 
@@ -27,7 +28,8 @@ export default function PrestadoresPage() {
   const [situacao, setSituacao] = useState<FiltroPrestadores["situacao"]>(admin ? undefined : "ATIVO");
   const [categoriaId, setCategoriaId] = useState("");
   const { data: categorias = [] } = useTodasCategorias();
-  const { data, isLoading } = usePrestadores({ busca: useDeferredValue(busca), situacao, categoriaId: categoriaId || undefined });
+  const consulta = usePrestadores({ busca: useDeferredValue(busca), situacao, categoriaId: categoriaId || undefined });
+  const { data, isLoading } = consulta;
   const nomes = (ids: string[]) => ids.map((id) => categorias.find((c) => c.id === id)?.nome).filter(Boolean).join(" · ");
 
   return (
@@ -49,13 +51,16 @@ export default function PrestadoresPage() {
           {SITUACOES.map((s) => <Chip key={s.rotulo} ativo={situacao === s.id} onClick={() => setSituacao(s.id)}>{s.rotulo}</Chip>)}
         </div>
       )}
+      {data && consulta.isError && <ErroConsulta compacto consulta={consulta} className="mb-4" />}
       {isLoading ? (
-        <Skeleton className="h-64" />
-      ) : data!.length === 0 ? (
-        <EmptyState title="Nenhum prestador encontrado" description="Ajuste os filtros da busca." />
+        <SkeletonLinhas />
+      ) : !data ? (
+        <ErroConsulta consulta={consulta} titulo="Não foi possível carregar os prestadores" />
+      ) : data.length === 0 ? (
+        <EmptyState icon={SearchX} title="Nenhum prestador encontrado" description="Ajuste os filtros da busca." />
       ) : (
         <Linhas>
-          {data!.map((p) => (
+          {data.map((p) => (
             <li key={p.id}>
               <Link href={`/prestadores/${p.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 hover:bg-brand-50 sm:px-5">
                 <span className="min-w-0">

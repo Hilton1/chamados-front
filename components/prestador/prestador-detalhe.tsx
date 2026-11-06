@@ -7,10 +7,11 @@ import { useState } from "react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { SeloPrestador } from "@/components/prestador/selo-prestador";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/ui/card";
+import { Card, CardBody, CardHeader, SkeletonDetalhe } from "@/components/ui/card";
 import { Convite } from "@/components/ui/convite";
 import { ConfirmButton } from "@/components/ui/extras";
 import { Textarea } from "@/components/ui/field";
+import { ErroConsulta } from "@/components/estado-erro";
 import { linkWhatsapp } from "@/lib/convite";
 import { formatData, formatDocumento, formatMesAno, formatTelefone } from "@/lib/format";
 import { usePrestador, useTodasCategorias } from "@/lib/queries";
@@ -29,9 +30,11 @@ export function PrestadorDetalhe({ id }: { id: string }) {
   const me = useMe();
   const admin = me.perfil === "ADMIN";
   const qc = useQueryClient();
-  const { data: p, isLoading, error } = usePrestador(id);
+  const consulta = usePrestador(id);
+  const { data: p, isLoading } = consulta;
   const { data: categorias = [] } = useTodasCategorias();
-  const { data: hist } = useQuery({ queryKey: ["historico", id], queryFn: () => getHistoricoPrestador(id) });
+  const historico = useQuery({ queryKey: ["historico", id], queryFn: () => getHistoricoPrestador(id) });
+  const hist = historico.data;
   const [motivo, setMotivo] = useState("");
 
   const atualizar = (novo: Prestador) => {
@@ -39,14 +42,27 @@ export function PrestadorDetalhe({ id }: { id: string }) {
     qc.invalidateQueries({ queryKey: ["prestadores"] });
     qc.invalidateQueries({ queryKey: ["categorias", "uso"] });
   };
-  const aprovar = useMutation({ mutationFn: () => aprovarPrestador(id), onSuccess: atualizar });
-  const desativar = useMutation({ mutationFn: () => desativarPrestador(id, motivo.trim() || undefined), onSuccess: atualizar });
-  const reativar = useMutation({ mutationFn: () => reativarPrestador(id), onSuccess: atualizar });
-  const erro = aprovar.error ?? desativar.error ?? reativar.error;
+  const aprovar = useMutation({ mutationFn: () => aprovarPrestador(id), onSuccess: atualizar, meta: { sucesso: "Cadastro aprovado. O prestador já vê o mural." } });
+  const desativar = useMutation({
+    mutationFn: () => desativarPrestador(id, motivo.trim() || undefined),
+    onSuccess: (novo) => {
+      atualizar(novo);
+      setMotivo("");
+    },
+    meta: { sucesso: "Prestador desativado." },
+  });
+  const reativar = useMutation({ mutationFn: () => reativarPrestador(id), onSuccess: atualizar, meta: { sucesso: "Prestador reativado." } });
 
-  if (isLoading) return <Skeleton className="h-96" />;
-  if (error || !p)
-    return <EmptyState title="Prestador não encontrado" action={<Link href="/prestadores" className={buttonVariants()}>Voltar</Link>} />;
+  if (isLoading) return <SkeletonDetalhe />;
+  if (!p)
+    return (
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Prestador não encontrado"
+        textoNaoEncontrado="O cadastro pode ter sido removido ou o link está errado."
+        voltar={{ href: "/prestadores", rotulo: "Voltar aos prestadores" }}
+      />
+    );
 
   const tipos = p.categoriaIds.map((cid) => categorias.find((c) => c.id === cid)?.nome).filter(Boolean);
 
@@ -68,7 +84,7 @@ export function PrestadorDetalhe({ id }: { id: string }) {
         )}
       </header>
 
-      {erro && <p role="alert" className="mb-4 rounded-control bg-urgent/10 px-3.5 py-2.5 text-sm text-urgent">{erro.message}</p>}
+      {consulta.isError && <ErroConsulta compacto consulta={consulta} className="mb-4" />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
         <div className="space-y-6">
@@ -131,8 +147,12 @@ export function PrestadorDetalhe({ id }: { id: string }) {
                   <Item rotulo="Prazo cumprido"><span className="font-num">{hist.prazoCumprido.cumpridos} de {hist.prazoCumprido.total}</span></Item>
                   {hist.ultimoServicoEm && <Item rotulo="Último serviço">{formatMesAno(hist.ultimoServicoEm)}</Item>}
                 </dl>
-              ) : (
+              ) : historico.isError ? (
+                <ErroConsulta compacto consulta={historico} />
+              ) : hist ? (
                 <p className="text-sm text-ink-soft">Ainda sem serviços concluídos na plataforma.</p>
+              ) : (
+                <p className="text-sm text-ink-soft">Carregando histórico…</p>
               )}
             </CardBody>
           </Card>

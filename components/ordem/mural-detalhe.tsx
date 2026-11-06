@@ -9,14 +9,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { FormError } from "@/components/auth/parts";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
 import { EscolherArquivos, ListaArquivos } from "@/components/ordem/arquivos";
 import { PropostaTag, UrgenciaTag } from "@/components/ordem/badges";
 import { Mapa } from "@/components/mapa";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, SkeletonDetalhe } from "@/components/ui/card";
 import { BarraAcao, ConfirmButton } from "@/components/ui/extras";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+import { errosDeCampo } from "@/lib/api";
 import { formatBRL, formatDataHora, formatDuracao, tempoRelativo } from "@/lib/format";
 import { useOrdem } from "@/lib/queries";
 import { cancelarProposta, enviarProposta } from "@/lib/services";
@@ -41,7 +43,8 @@ const paraInputLocal = (iso: string) => {
 };
 
 export function MuralDetalhe({ id }: { id: string }) {
-  const { data: c, isLoading } = useOrdem(id);
+  const consulta = useOrdem(id);
+  const { data: c, isLoading } = consulta;
   const qc = useQueryClient();
   const router = useRouter();
 
@@ -56,6 +59,7 @@ export function MuralDetalhe({ id }: { id: string }) {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<Dados>({
     resolver: zodResolver(schema),
@@ -79,8 +83,14 @@ export function MuralDetalhe({ id }: { id: string }) {
       qc.invalidateQueries({ queryKey: ["ordem", id] });
       qc.invalidateQueries({ queryKey: ["mural"] });
       qc.invalidateQueries({ queryKey: ["minhas-propostas"] });
+      toast.sucesso(propostaAtiva ? "Proposta atualizada." : "Proposta enviada.");
       router.push("/mural");
     },
+    onError: (e) => {
+      for (const [campo, msg] of Object.entries(errosDeCampo(e)))
+        if (campo in schema.shape) setError(campo as keyof Dados, { message: msg });
+    },
+    meta: { erroInline: true },
   });
 
   const cancelar = useMutation({
@@ -90,18 +100,20 @@ export function MuralDetalhe({ id }: { id: string }) {
       qc.invalidateQueries({ queryKey: ["mural"] });
       qc.invalidateQueries({ queryKey: ["minhas-propostas"] });
     },
+    meta: { sucesso: "Proposta cancelada." },
   });
 
-  if (isLoading)
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-48" />
-      </div>
-    );
+  if (isLoading) return <SkeletonDetalhe />;
 
   if (!c)
-    return <EmptyState title="Ordem de serviço não encontrada" action={<Link href="/mural" className={buttonVariants()}>Voltar ao mural</Link>} />;
+    return (
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Ordem de serviço não encontrada"
+        textoNaoEncontrado="Ela pode ter sido cancelada ou já não aceita propostas da sua área."
+        voltar={{ href: "/mural", rotulo: "Voltar ao mural" }}
+      />
+    );
 
   const encerrado = c.status !== "ABERTO" || new Date(c.prazoPropostasAte) < new Date();
   const urgente = c.urgencia === "URGENTE";
@@ -143,7 +155,7 @@ export function MuralDetalhe({ id }: { id: string }) {
                 noValidate
                 className="space-y-3"
               >
-                <FormError>{(enviar.error ?? cancelar.error)?.message}</FormError>
+                <ErroEnvio erro={enviar.error} />
 
                 <Field box label="Valor (R$)" htmlFor="valor" required error={errors.valor?.message}>
                   <Input id="valor" inputMode="decimal" placeholder="0,00" disabled={encerrado} aria-invalid={!!errors.valor} className="font-num" {...register("valor")} />

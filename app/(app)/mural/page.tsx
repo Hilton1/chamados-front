@@ -1,15 +1,18 @@
 "use client";
 
+import { Megaphone } from "lucide-react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { MuralItem } from "@/components/ordem/mural-item";
-import { EmptyState, Skeleton } from "@/components/ui/card";
+import { EmptyState, SkeletonCards } from "@/components/ui/card";
 import { saudacao } from "@/lib/format";
+import { ErroConsulta } from "@/components/estado-erro";
 import { useCategorias, useMural } from "@/lib/queries";
 
 /** Mural do prestador (layout aprovado pela PO): faixa de saudação com as especialidades e cards bem espaçados. */
 export default function MuralPage() {
   const me = useMe();
-  const { data, isLoading } = useMural();
+  const consulta = useMural();
+  const { data, isLoading } = consulta;
   const { data: categorias = [] } = useCategorias();
   const minhas = categorias.filter((c) => me.prestador?.categoriaIds.includes(c.id));
   const total = data?.length ?? 0;
@@ -32,17 +35,21 @@ export default function MuralPage() {
 
       <div className="mb-4 mt-8 flex items-baseline justify-between gap-3">
         <h2 className="text-2xl">Ordens de serviço abertas</h2>
-        {!isLoading && <span className="text-sm text-ink-soft">{total} na sua área</span>}
+        {data && <span className="text-sm text-ink-soft">{total} na sua área</span>}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44" />)
+          <div className="md:col-span-2"><SkeletonCards quantidade={4} grade /></div>
+        ) : !data ? (
+          <div className="md:col-span-2">
+            <ErroConsulta consulta={consulta} titulo="Não foi possível carregar o mural" />
+          </div>
         ) : total > 0 ? (
-          data!.map((c) => <MuralItem key={c.id} ordem={c} />)
+          data.map((c) => <MuralItem key={c.id} ordem={c} />)
         ) : (
           <div className="md:col-span-2">
-            <EmptyState title="Nenhuma ordem de serviço aberta agora" description="Quando surgir um serviço nas suas especialidades, ele aparece aqui." />
+            <EmptyState icon={Megaphone} title="Nenhuma ordem de serviço aberta agora" description="Quando surgir um serviço nas suas especialidades, ele aparece aqui." />
           </div>
         )}
       </div>

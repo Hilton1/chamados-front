@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { JANELA } from "@/components/ui/dialogo";
 import { cn } from "@/lib/utils";
 
 const ESTRELA = "★";
@@ -81,7 +82,7 @@ export function ConfirmButton({
       <dialog
         ref={ref}
         onClick={(e) => e.target === ref.current && ref.current?.close()}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-[20px] border-0 bg-surface p-0 text-ink backdrop:bg-ink/40 md:inset-0 md:m-auto md:h-fit md:w-[26rem] md:rounded-card"
+        className={cn(JANELA, "md:w-[26rem]")}
       >
         <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" aria-hidden />

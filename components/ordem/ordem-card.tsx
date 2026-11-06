@@ -29,10 +29,10 @@ export function OrdemCard({ ordem: c, mostrarCondominio }: { ordem: Ordem; mostr
   // O layout responde à largura do próprio card (container query), não da tela: no painel a coluna é
   // mais estreita que na lista, e no tablet o card precisa empilhar mesmo com a tela "grande".
   return (
-    <div className="@container">
+    <div className="@container entra-escalonado">
     <article
       className={cn(
-        "relative flex flex-col gap-4 rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink/30 @2xl:flex-row @2xl:items-center @2xl:gap-8 @2xl:p-6",
+        "relative flex flex-col gap-4 rounded-card border border-line bg-surface p-5 transition-[border-color,background-color] duration-150 ease-out hover:border-ink/30 has-[a:active]:bg-brand-50 has-[:focus-visible]:border-ink/40 @2xl:flex-row @2xl:items-center @2xl:gap-8 @2xl:p-6",
         (encerrado || semPropostas) && "opacity-75",
       )}
     >

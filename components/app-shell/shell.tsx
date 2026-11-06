@@ -64,7 +64,7 @@ function Logo({ compact }: { compact?: boolean }) {
 const iniciais = (nome: string) =>
   nome.split(" ").filter(Boolean).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
 
-const itemMenu = "flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-ink hover:bg-brand-50";
+const itemMenu = "flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-ink transition-colors duration-150 hover:bg-brand-50 active:bg-brand-100";
 
 // Sair: com Clerk em produção; no modo mock apenas volta ao login.
 function ClerkSignOut() {
@@ -108,7 +108,7 @@ function UserMenu({ placement }: { placement: "top" | "bottom" }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Menu do usuário"
-        className="flex w-full items-center gap-3 rounded-control p-1.5 text-left hover:bg-brand-50"
+        className="flex w-full items-center gap-3 rounded-control p-1.5 text-left transition-colors duration-150 hover:bg-brand-50"
       >
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 font-display text-sm">
           {iniciais(me.nome)}
@@ -123,7 +123,7 @@ function UserMenu({ placement }: { placement: "top" | "bottom" }) {
           <button aria-label="Fechar menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <div
             className={cn(
-              "absolute z-50 w-64 rounded-card border border-line bg-surface p-2",
+              "absolute z-50 w-64 animate-surgir rounded-card border border-line bg-surface p-2",
               placement === "top" ? "right-0 top-full mt-2" : "bottom-full left-0 mb-2",
             )}
           >
@@ -207,7 +207,7 @@ function Sidebar() {
               title={i.label}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "flex h-11 items-center justify-center gap-3 rounded-control text-sm transition-colors lg:justify-start lg:px-3",
+                "flex h-11 items-center justify-center gap-3 rounded-control text-sm transition-colors duration-150 lg:justify-start lg:px-3",
                 on ? "bg-brand-100 font-semibold text-ink" : "text-ink-soft hover:bg-brand-50 hover:text-ink",
               )}
             >
@@ -250,9 +250,9 @@ function BottomNav() {
         key={i.href}
         href={i.href}
         aria-current={on ? "page" : undefined}
-        className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", on ? "text-ink" : "text-ink-soft")}
+        className={cn("group flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors duration-150", on ? "text-ink" : "text-ink-soft")}
       >
-        <span className={cn("grid h-7 w-14 place-items-center rounded-full transition-colors", on && "bg-brand-100")}>
+        <span className={cn("grid h-7 w-14 place-items-center rounded-full transition-[background-color,transform] duration-200 ease-out group-active:scale-95", on && "bg-brand-100")}>
           <Icon className="size-5" aria-hidden />
         </span>
         {i.curto ?? i.label}
@@ -271,7 +271,7 @@ function BottomNav() {
           <Link
             href="/ordens/nova"
             aria-label="Nova ordem de serviço"
-            className="-mt-6 mb-1.5 grid size-14 place-items-center rounded-full border-4 border-surface bg-accent text-ink active:scale-95"
+            className="-mt-6 mb-1.5 grid size-14 place-items-center rounded-full border-4 border-surface bg-accent text-ink transition-transform duration-150 ease-out active:scale-95"
           >
             <Plus className="size-7" strokeWidth={2.25} aria-hidden />
           </Link>
@@ -300,7 +300,12 @@ function Guard({ children }: { children: ReactNode }) {
         <Link href={homePara(me.perfil)} className={cn(buttonVariants(), "mt-5")}>Voltar ao início</Link>
       </div>
     );
-  return <>{children}</>;
+  // Cada tela entra com um fade curto (só opacidade: transform aqui deslocaria a BarraAcao, que é fixa).
+  return (
+    <div key={pathname} className="animate-aparecer">
+      {children}
+    </div>
+  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

@@ -1,16 +1,17 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ClipboardList, Search, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useState } from "react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { OrdemCard } from "@/components/ordem/ordem-card";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/card";
+import { EmptyState, PageHeader, SkeletonCabecalho, SkeletonCards } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { Paginacao } from "@/components/ui/paginacao";
 import { podeAbrirOrdem } from "@/lib/perfil";
+import { ErroConsulta } from "@/components/estado-erro";
 import { useCategorias, useOrdens } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Ordem } from "@/types";
@@ -54,7 +55,8 @@ function OrdensConteudo() {
   const [situacao, setSituacao] = useState<Situacao>(SITUACOES.find((s) => s.id === params.get("aba"))?.id ?? "todos");
   const [categoriaId, setCategoriaId] = useState<string>();
   const buscaAdiada = useDeferredValue(busca);
-  const { data, isLoading, isPlaceholderData } = useOrdens({ busca: buscaAdiada });
+  const consulta = useOrdens({ busca: buscaAdiada });
+  const { data, isLoading, isPlaceholderData } = consulta;
 
   // A página volta para 1 sempre que algum filtro muda (sem efeito: a página vale só para a chave atual).
   const chave = `${buscaAdiada}|${situacao}|${categoriaId ?? ""}`;
@@ -74,7 +76,7 @@ function OrdensConteudo() {
     <>
       <PageHeader
         title="Ordens de serviço"
-        description={isLoading ? undefined : `${aguardando} aguardando propostas · ${prontos} prontos para decisão`}
+        description={!data ? undefined : `${aguardando} aguardando propostas · ${prontos} prontos para decisão`}
         actions={podeAbrirOrdem(me.perfil) && <Link href="/ordens/nova" className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hidden sm:inline-flex")}>Abrir ordem</Link>}
       />
 
@@ -105,12 +107,16 @@ function OrdensConteudo() {
       </div>
 
       <div className={cn("mt-6 flex flex-col gap-3", isPlaceholderData && "opacity-60")}>
+        {data && consulta.isError && <ErroConsulta compacto consulta={consulta} />}
         {isLoading ? (
-          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32" />)
+          <SkeletonCards quantidade={3} />
+        ) : !data ? (
+          <ErroConsulta consulta={consulta} titulo="Não foi possível carregar as ordens de serviço" />
         ) : paginaAtual.length > 0 ? (
           paginaAtual.map((c) => <OrdemCard key={c.id} ordem={c} mostrarCondominio={me.condominios.length > 1} />)
         ) : (
           <EmptyState
+            icon={busca ? SearchX : ClipboardList}
             title="Nenhuma ordem de serviço por aqui"
             description={busca ? "Tente outra palavra na busca." : "Quando algo entrar nesta situação, aparece nesta lista."}
             action={podeAbrirOrdem(me.perfil) && <Link href="/ordens/nova" className={buttonVariants({ variant: "accent" })}>Abrir ordem</Link>}
@@ -125,7 +131,7 @@ function OrdensConteudo() {
 
 export default function OrdensPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-72" />}>
+    <Suspense fallback={<><SkeletonCabecalho /><SkeletonCards quantidade={3} /></>}>
       <OrdensConteudo />
     </Suspense>
   );

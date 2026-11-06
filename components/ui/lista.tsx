@@ -13,8 +13,8 @@ export function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: ()
       aria-pressed={ativo}
       onClick={onClick}
       className={cn(
-        "h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors",
-        ativo ? "border-ink bg-ink text-on-brand" : "border-ink/10 bg-surface text-ink-soft hover:bg-brand-50",
+        "h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100",
+        ativo ? "border-ink bg-ink text-on-brand" : "border-ink/10 bg-surface text-ink-soft hover:border-ink/20 hover:bg-brand-50 hover:text-ink",
       )}
     >
       {children}
@@ -47,7 +47,19 @@ export function Busca({ valor, onChange, placeholder }: { valor: string; onChang
   );
 }
 
-/** Linhas de cadastro dentro de um cartão (sem tabela: funciona igual no celular). */
+/**
+ * Linhas de cadastro dentro de um cartão (sem tabela: funciona igual no celular).
+ * As linhas entram em sequência e o link de cada uma ganha hover/pressionado sem precisar repetir classes.
+ */
 export function Linhas({ children }: { children: ReactNode }) {
-  return <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">{children}</ul>;
+  return (
+    <ul
+      className={cn(
+        "divide-y divide-line overflow-hidden rounded-card border border-line bg-surface",
+        "[&>li]:entra-escalonado [&>li>a]:transition-colors [&>li>a]:duration-150 [&>li>a:active]:bg-brand-100",
+      )}
+    >
+      {children}
+    </ul>
+  );
 }

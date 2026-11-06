@@ -1,10 +1,13 @@
 "use client";
 
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import { nomesCategorias } from "@/lib/perfil";
 import { PropostaTag } from "@/components/ordem/badges";
-import { EmptyState, PageHeader, SectionLabel, Skeleton } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyState, PageHeader, SectionLabel, SkeletonLinhas } from "@/components/ui/card";
 import { formatBRL, formatDataHora } from "@/lib/format";
+import { ErroConsulta } from "@/components/estado-erro";
 import { useMinhasPropostas } from "@/lib/queries";
 import type { Ordem } from "@/types";
 
@@ -37,7 +40,8 @@ function Linha({ c }: { c: Ordem }) {
 }
 
 export default function MinhasPropostasPage() {
-  const { data, isLoading } = useMinhasPropostas();
+  const consulta = useMinhasPropostas();
+  const { data, isLoading } = consulta;
   const lista = data ?? [];
 
   const andamento = lista.filter((c) => c.minhaProposta?.status === "ACEITA" && c.status === "EM_EXECUCAO");
@@ -56,9 +60,11 @@ export default function MinhasPropostasPage() {
     <>
       <PageHeader title="Minhas propostas" description="Acompanhe o que você enviou. Os serviços aprovados mostram o endereço e permitem enviar comprovação." />
       {isLoading ? (
-        <Skeleton className="h-48" />
+        <SkeletonLinhas quantidade={4} />
+      ) : !data ? (
+        <ErroConsulta consulta={consulta} titulo="Não foi possível carregar suas propostas" />
       ) : grupos.length === 0 ? (
-        <EmptyState title="Você ainda não enviou propostas" description="Veja as ordens de serviço abertas no mural e envie a primeira." action={<Link href="/mural" className="font-medium underline underline-offset-2">Ir para o mural</Link>} />
+        <EmptyState icon={FileText} title="Você ainda não enviou propostas" description="Veja as ordens de serviço abertas no mural e envie a primeira." action={<Link href="/mural" className={buttonVariants({ variant: "accent" })}>Ir para o mural</Link>} />
       ) : (
         <div className="overflow-hidden rounded-card border border-line bg-surface">
           {grupos.map((g) => (

@@ -27,11 +27,11 @@ export function ChipsMulti({
             title={o.detalhe}
             onClick={() => onChange(on ? valor.filter((x) => x !== o.id) : [...valor, o.id])}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors",
-              on ? "border-ink bg-ink text-on-brand" : "border-ink/15 bg-surface text-ink hover:bg-brand-50",
+              "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100",
+              on ? "border-ink bg-ink text-on-brand" : "border-ink/15 bg-surface text-ink hover:border-ink/25 hover:bg-brand-50",
             )}
           >
-            {on && <Check className="size-3.5" aria-hidden />}
+            {on && <Check className="size-3.5 animate-surgir" aria-hidden />}
             {o.nome}
           </button>
         );
@@ -51,7 +51,16 @@ export function SimNao({
   rotulos?: [string, string];
 }) {
   return (
-    <div className="flex rounded-full bg-brand-100 p-1" role="radiogroup">
+    <div className="relative flex rounded-full bg-brand-100 p-1" role="radiogroup">
+      {/* Indicador que desliza entre as opções (some enquanto nada foi escolhido). */}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-surface shadow-sm transition-[transform,opacity] duration-200 ease-out",
+          valor === undefined ? "opacity-0" : "opacity-100",
+          valor === false && "translate-x-full",
+        )}
+      />
       {([true, false] as const).map((v, i) => {
         const on = valor === v;
         return (
@@ -61,7 +70,7 @@ export function SimNao({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(v)}
-            className={cn("h-10 flex-1 rounded-full text-sm font-medium transition-colors", on ? "bg-surface text-ink shadow-sm" : "text-ink-soft")}
+            className={cn("relative h-10 flex-1 rounded-full text-sm font-medium transition-colors duration-200", on ? "text-ink" : "text-ink-soft hover:text-ink")}
           >
             {rotulos[i]}
           </button>
@@ -94,7 +103,7 @@ export function Alternar({
       <span className="relative mt-0.5 inline-flex shrink-0">
         <input id={id} type="checkbox" role="switch" checked={valor} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
         <span className="h-6 w-11 rounded-full bg-line transition-colors peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink/30" />
-        <span className="absolute left-0.5 top-0.5 size-5 rounded-full bg-surface transition-transform peer-checked:translate-x-5" />
+        <span className="absolute left-0.5 top-0.5 size-5 rounded-full bg-surface transition-transform duration-200 ease-out peer-checked:translate-x-5" />
       </span>
     </label>
   );

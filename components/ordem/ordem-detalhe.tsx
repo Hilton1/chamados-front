@@ -12,7 +12,8 @@ import { AprovarProposta, ReprovarProposta } from "@/components/ordem/decisao-ap
 import { LinhaDoTempo } from "@/components/ordem/linha-do-tempo";
 import { Mapa } from "@/components/mapa";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/ui/card";
+import { Card, CardBody, CardHeader, SkeletonDetalhe } from "@/components/ui/card";
+import { ErroConsulta } from "@/components/estado-erro";
 import { BarraAcao, ConfirmButton, StarsDisplay } from "@/components/ui/extras";
 import { formatBRLCompacto, formatDataHora, formatDispCurta, tempoRelativo } from "@/lib/format";
 import { acoesOrdem, nomeAprovador, nomesCategorias, valorDestaque } from "@/lib/perfil";
@@ -87,6 +88,12 @@ function Acoes({ c, ir }: { c: Ordem; ir: ReturnType<typeof useAcoes> }) {
               Falar com {aceita?.prestador.razaoSocial ?? "o prestador"} no WhatsApp
             </a>
           )}
+          {a.whatsapp && wa.isError && (
+            <p role="alert" className="text-sm text-urgent">
+              Não foi possível gerar o link do WhatsApp.{" "}
+              <button type="button" onClick={() => wa.refetch()} className="font-medium underline underline-offset-2">Tentar novamente</button>
+            </p>
+          )}
           {a.concluir && <ConcluirOrdem o={c} ir={ir} notaPendente={a.notaPendente} variant="outline" className="w-full" />}
           {a.avaliar && (
             <Link href={`/ordens/${c.id}/avaliar`} className={cn(buttonVariants({ variant: "accent", size: "lg" }), "w-full")}>
@@ -128,31 +135,25 @@ const Secao = ({ titulo, children }: { titulo: string; children: React.ReactNode
 
 export function OrdemDetalhe({ id }: { id: string }) {
   const me = useMe();
-  const { data: c, isLoading, error } = useOrdem(id);
+  const consulta = useOrdem(id);
+  const { data: c, isLoading } = consulta;
   const ir = useAcoes(id);
   const podeWhatsapp = !!c && acoesOrdem(me, c).whatsapp;
   const wa = useQuery({ queryKey: ["whatsapp", id], queryFn: () => getWhatsappUrl(id), enabled: podeWhatsapp });
 
-  if (isLoading)
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-48" />
-        <Skeleton className="h-64" />
-      </div>
-    );
+  if (isLoading) return <SkeletonDetalhe />;
 
-  if (error || !c)
+  if (!c)
     return (
-      <EmptyState
-        title="Ordem de serviço não encontrada"
-        description="Ela pode ter sido removida ou você não tem acesso a ela com o perfil atual."
-        action={<Link href="/ordens" className={buttonVariants()}>Voltar às ordens de serviço</Link>}
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Ordem de serviço não encontrada"
+        textoNaoEncontrado="Ela pode ter sido removida ou você não tem acesso a ela com o perfil atual."
+        voltar={{ href: "/ordens", rotulo: "Voltar às ordens de serviço" }}
       />
     );
 
   const a = acoesOrdem(me, c);
-  const erroAcao = ir.transferir.error ?? ir.aprovar.error ?? ir.reprovar.error ?? ir.concluir.error ?? ir.cancelar.error ?? ir.avaliar.error;
 
   const transferida = c.propostas.find((p) => p.status === "TRANSFERIDA");
 
@@ -174,9 +175,8 @@ export function OrdemDetalhe({ id }: { id: string }) {
         </p>
       </header>
 
-      {erroAcao && (
-        <p role="alert" className="mb-4 rounded-control bg-urgent/10 px-3.5 py-2.5 text-sm text-urgent">{erroAcao.message}</p>
-      )}
+      {/* Dados antigos na tela e a atualização falhou: avisa sem esconder o que já carregou. */}
+      {consulta.isError && <ErroConsulta compacto consulta={consulta} className="mb-4" />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
         {/* No celular, o andamento e as ações vêm primeiro */}

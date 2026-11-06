@@ -3,9 +3,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { FormError } from "@/components/auth/parts";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
+import { errosDeCampo } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Skeleton } from "@/components/ui/card";
+import { PageHeader, SkeletonLinhas } from "@/components/ui/card";
 import { Dialogo } from "@/components/ui/dialogo";
 import { Alternar } from "@/components/ui/escolha";
 import { Field, Input } from "@/components/ui/field";
@@ -26,6 +27,11 @@ function Editor({ categoria, onFechar }: { categoria: Categoria | null; onFechar
       qc.invalidateQueries({ queryKey: ["categorias"] });
       onFechar();
     },
+    onError: (e) => {
+      const campo = errosDeCampo(e).nome;
+      if (campo) setErro(campo);
+    },
+    meta: { sucesso: categoria ? "Tipo de serviço salvo." : "Tipo de serviço cadastrado.", erroInline: true },
   });
   const set = <K extends keyof CategoriaInput>(k: K, val: CategoriaInput[K]) => setV((x) => ({ ...x, [k]: val }));
 
@@ -40,7 +46,7 @@ function Editor({ categoria, onFechar }: { categoria: Categoria | null; onFechar
       noValidate
       className="space-y-3"
     >
-      <FormError>{salvar.error?.message}</FormError>
+      <ErroEnvio erro={salvar.error} />
       <Field label="Nome" htmlFor="nome" required error={erro}>
         <Input id="nome" autoFocus placeholder="Ex.: Piscina" value={v.nome} onChange={(e) => set("nome", e.target.value)} aria-invalid={!!erro} />
       </Field>
@@ -56,7 +62,8 @@ function Editor({ categoria, onFechar }: { categoria: Categoria | null; onFechar
 }
 
 export default function TiposServicoPage() {
-  const { data, isLoading } = useTodasCategorias();
+  const consulta = useTodasCategorias();
+  const { data, isLoading } = consulta;
   const { data: uso = {} } = useUsoCategorias();
   const [editando, setEditando] = useState<Categoria | null | undefined>(undefined); // undefined = fechado, null = novo
 
@@ -68,10 +75,12 @@ export default function TiposServicoPage() {
         actions={<Button variant="accent" size="lg" onClick={() => setEditando(null)}><Plus className="size-5" aria-hidden /> Novo tipo</Button>}
       />
       {isLoading ? (
-        <Skeleton className="h-64" />
+        <SkeletonLinhas />
+      ) : !data ? (
+        <ErroConsulta consulta={consulta} titulo="Não foi possível carregar os tipos de serviço" />
       ) : (
         <Linhas>
-          {data!.map((c) => (
+          {data.map((c) => (
             <li key={c.id}>
               <button onClick={() => setEditando(c)} className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 text-left hover:bg-brand-50 sm:px-5">
                 <span className="min-w-0">

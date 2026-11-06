@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { EmptyState, Skeleton } from "@/components/ui/card";
+import { EmptyState, Skeleton, SkeletonCabecalho, SkeletonFormulario } from "@/components/ui/card";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
 import { StarsDisplay, StarsInput } from "@/components/ui/extras";
 import { Textarea } from "@/components/ui/field";
 import { formatBRLCompacto, formatDuracaoLonga, formatMesAno } from "@/lib/format";
@@ -22,20 +23,33 @@ const iniciais = (nome: string) => nome.split(" ").filter(Boolean).slice(0, 2).m
 export function AvaliarPrestador({ id }: { id: string }) {
   const me = useMe();
   const router = useRouter();
-  const { data: c, isLoading } = useOrdem(id);
+  const consulta = useOrdem(id);
+  const { data: c, isLoading } = consulta;
   const ir = useAcoes(id);
   const [nota, setNota] = useState(0);
   const [comentario, setComentario] = useState("");
 
   const proposta = c?.propostas.find((p) => p.status === "ACEITA");
   const prestadorId = proposta?.prestador.id;
-  const { data: hist } = useQuery({
+  const historico = useQuery({
     queryKey: ["historico", prestadorId],
     queryFn: () => getHistoricoPrestador(prestadorId!),
     enabled: !!prestadorId,
   });
 
-  if (isLoading) return <Skeleton className="h-96" />;
+  const hist = historico.data;
+
+  if (isLoading) return <><SkeletonCabecalho /><SkeletonFormulario campos={2} /></>;
+
+  if (!c)
+    return (
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Ordem de serviço não encontrada"
+        textoNaoEncontrado="Ela pode ter sido removida ou você não tem acesso a ela com o perfil atual."
+        voltar={{ href: "/ordens", rotulo: "Voltar às ordens de serviço" }}
+      />
+    );
 
   const pode = c && proposta && (acoesOrdem(me, c).avaliar || !!c.avaliacao);
   if (!c || !proposta || !pode)
@@ -92,7 +106,7 @@ export function AvaliarPrestador({ id }: { id: string }) {
                 <Textarea id="comentario" rows={3} value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="O que a equipe precisa saber antes de contratar de novo?" />
               </div>
 
-              {ir.avaliar.error && <p role="alert" className="rounded-control bg-urgent/10 px-3.5 py-2.5 text-sm text-urgent">{ir.avaliar.error.message}</p>}
+              <ErroEnvio erro={ir.avaliar.error} />
 
               <Button
                 size="lg"
@@ -116,7 +130,12 @@ export function AvaliarPrestador({ id }: { id: string }) {
 
           <div className="space-y-4 border-t border-on-brand/15 pt-5">
             <p className="text-xs font-medium text-on-brand/60">Histórico deste prestador</p>
-            {!hist ? (
+            {historico.isError && !hist ? (
+              <p role="alert" className="text-sm text-on-brand/80">
+                Não foi possível carregar o histórico.{" "}
+                <button type="button" onClick={() => historico.refetch()} className="font-medium underline underline-offset-2">Tentar novamente</button>
+              </p>
+            ) : !hist ? (
               <Skeleton className="h-24 bg-on-brand/10" />
             ) : hist.totalServicos === 0 ? (
               <p className="text-sm text-on-brand/70">Ainda sem serviços concluídos na plataforma.</p>

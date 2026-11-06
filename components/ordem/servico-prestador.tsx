@@ -7,19 +7,31 @@ import { ListaArquivos } from "@/components/ordem/arquivos";
 import { EnviarComprovacao } from "@/components/ordem/comprovacoes";
 import { LinhaDoTempo } from "@/components/ordem/linha-do-tempo";
 import { Mapa } from "@/components/mapa";
+import { ErroConsulta } from "@/components/estado-erro";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, EmptyState, Skeleton } from "@/components/ui/card";
+import { Card, CardBody, CardHeader, EmptyState, SkeletonDetalhe } from "@/components/ui/card";
 import { formatBRL, formatDataHora, formatDuracao } from "@/lib/format";
 import { useOrdem } from "@/lib/queries";
 
 /** Visão do prestador sobre um serviço que ele ganhou: endereço, dados da proposta e comprovação. */
 export function ServicoPrestador({ id }: { id: string }) {
-  const { data: c, isLoading } = useOrdem(id);
+  const consulta = useOrdem(id);
+  const { data: c, isLoading } = consulta;
 
-  if (isLoading) return <Skeleton className="h-64" />;
+  if (isLoading) return <SkeletonDetalhe />;
 
-  const p = c?.minhaProposta;
-  if (!c || !p || p.status !== "ACEITA")
+  if (!c)
+    return (
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Serviço não encontrado"
+        textoNaoEncontrado="A ordem de serviço pode ter sido cancelada ou não estar mais disponível para você."
+        voltar={{ href: "/propostas", rotulo: "Voltar às propostas" }}
+      />
+    );
+
+  const p = c.minhaProposta;
+  if (!p || p.status !== "ACEITA")
     return (
       <EmptyState
         title="Este serviço ainda não foi aprovado para você"

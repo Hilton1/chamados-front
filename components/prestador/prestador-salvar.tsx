@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { PrestadorForm } from "@/components/prestador/prestador-form";
-import { Card, CardBody, EmptyState, PageHeader, Skeleton } from "@/components/ui/card";
+import { Card, CardBody, PageHeader, SkeletonCabecalho, SkeletonFormulario } from "@/components/ui/card";
+import { ErroConsulta } from "@/components/estado-erro";
 import { usePrestador } from "@/lib/queries";
 import { salvarPrestador } from "@/lib/services";
 import type { Prestador, PrestadorInput } from "@/types";
@@ -18,6 +19,8 @@ function Formulario({ prestador }: { prestador?: Prestador }) {
       qc.setQueryData(["prestador", p.id], p);
       router.push(`/prestadores/${p.id}`);
     },
+    onError: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+    meta: { sucesso: prestador ? "Dados do prestador salvos." : "Prestador cadastrado.", erroInline: true },
   });
   return (
     <Card className="max-w-3xl">
@@ -27,7 +30,7 @@ function Formulario({ prestador }: { prestador?: Prestador }) {
           inicial={prestador}
           onSalvar={(v) => salvar.mutate(v)}
           salvando={salvar.isPending}
-          erro={salvar.error?.message}
+          erro={salvar.error}
           rotuloSalvar={prestador ? "Salvar alterações" : "Cadastrar prestador"}
         />
       </CardBody>
@@ -49,9 +52,17 @@ export function PrestadorNovo() {
 }
 
 export function PrestadorEditar({ id }: { id: string }) {
-  const { data, isLoading, error } = usePrestador(id);
-  if (isLoading) return <Skeleton className="h-96" />;
-  if (error || !data) return <EmptyState title="Prestador não encontrado" />;
+  const consulta = usePrestador(id);
+  const { data, isLoading } = consulta;
+  if (isLoading) return <><SkeletonCabecalho /><SkeletonFormulario campos={5} /></>;
+  if (!data)
+    return (
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Prestador não encontrado"
+        voltar={{ href: "/prestadores", rotulo: "Voltar aos prestadores" }}
+      />
+    );
   return (
     <>
       <PageHeader title={`Editar ${data.razaoSocial}`} />

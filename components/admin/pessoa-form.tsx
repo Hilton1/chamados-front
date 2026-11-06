@@ -5,7 +5,8 @@ import { Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FormError } from "@/components/auth/parts";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
+import { errosDeCampo } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Convite } from "@/components/ui/convite";
@@ -39,7 +40,8 @@ function validar(v: PessoaInput, telefone: string): Erros {
 export function PessoaForm({ pessoa, condominioInicial }: { pessoa?: Pessoa; condominioInicial?: string }) {
   const router = useRouter();
   const qc = useQueryClient();
-  const { data: condominios = [] } = useCondominios();
+  const consultaCondominios = useCondominios();
+  const condominios = consultaCondominios.data ?? [];
   const [v, setV] = useState<PessoaInput>(() => ({
     nome: pessoa?.nome ?? "",
     email: pessoa?.email ?? "",
@@ -67,6 +69,11 @@ export function PessoaForm({ pessoa, condominioInicial }: { pessoa?: Pessoa; con
       qc.invalidateQueries({ queryKey: ["me"] });
       router.push(pessoa ? "/admin/pessoas" : `/admin/pessoas/${p.id}`);
     },
+    onError: (e) => {
+      setErros((atual) => ({ ...atual, ...(errosDeCampo(e) as Erros) }));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    meta: { sucesso: pessoa ? "Dados da pessoa salvos." : "Pessoa cadastrada. Envie o convite para ela criar a conta.", erroInline: true },
   });
 
   const ativos = condominios.filter((c) => c.ativo || v.vinculos.some((x) => x.condominioId === c.id));
@@ -87,7 +94,7 @@ export function PessoaForm({ pessoa, condominioInicial }: { pessoa?: Pessoa; con
         <Card>
           <CardHeader title="Dados" />
           <CardBody className="space-y-4">
-            <FormError>{salvar.error?.message}</FormError>
+            <ErroEnvio erro={salvar.error} />
             <Field label="Nome completo" htmlFor="nome" required error={erros.nome}>
               <Input id="nome" value={v.nome} onChange={(e) => set("nome", e.target.value)} aria-invalid={!!erros.nome} />
             </Field>
@@ -105,6 +112,7 @@ export function PessoaForm({ pessoa, condominioInicial }: { pessoa?: Pessoa; con
         <Card>
           <CardHeader title="Acesso" />
           <CardBody className="space-y-4">
+            {consultaCondominios.isError && <ErroConsulta compacto consulta={consultaCondominios} />}
             <Alternar
               id="administradora"
               rotulo="Faz parte da administradora"

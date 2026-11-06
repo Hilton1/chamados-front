@@ -7,7 +7,8 @@ import { ListaArquivos } from "@/components/ordem/arquivos";
 import { PropostaTag, UrgenciaTag } from "@/components/ordem/badges";
 import { AprovarProposta, ReprovarProposta } from "@/components/ordem/decisao-aprovacao";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { EmptyState, Skeleton } from "@/components/ui/card";
+import { EmptyState, SkeletonCabecalho, SkeletonCards } from "@/components/ui/card";
+import { ErroConsulta } from "@/components/estado-erro";
 import { formatBRLCompacto, formatDispCurta, formatDuracaoLonga } from "@/lib/format";
 import { acoesOrdem, nomeAprovador, nomesCategorias } from "@/lib/perfil";
 import { useOrdem } from "@/lib/queries";
@@ -39,18 +40,29 @@ const Rotulo = ({ children }: { children: string }) => <div className="text-xs t
  */
 export function CompararPropostas({ id }: { id: string }) {
   const me = useMe();
-  const { data: c, isLoading } = useOrdem(id);
+  const consulta = useOrdem(id);
+  const { data: c, isLoading } = consulta;
   const ir = useAcoes(id);
 
-  if (isLoading) return <Skeleton className="h-96" />;
+  if (isLoading) return <><SkeletonCabecalho /><SkeletonCards quantidade={3} grade /></>;
 
-  const a = c ? acoesOrdem(me, c) : undefined;
-  if (!c || !a?.verPropostas)
+  if (!c)
+    return (
+      <ErroConsulta
+        consulta={consulta}
+        naoEncontrado="Ordem de serviço não encontrada"
+        textoNaoEncontrado="Ela pode ter sido removida ou você não tem acesso a ela com o perfil atual."
+        voltar={{ href: "/ordens", rotulo: "Voltar às ordens de serviço" }}
+      />
+    );
+
+  const a = acoesOrdem(me, c);
+  if (!a.verPropostas)
     return (
       <EmptyState
         title="Comparação indisponível"
         description="Só a administradora, o síndico ou quem aprova no condomínio comparam propostas."
-        action={<Link href="/ordens" className={buttonVariants()}>Voltar aos ordens</Link>}
+        action={<Link href={`/ordens/${c.id}`} className={buttonVariants()}>Voltar à ordem de serviço</Link>}
       />
     );
 
@@ -59,7 +71,6 @@ export function CompararPropostas({ id }: { id: string }) {
   const custo = ganha["Melhor custo"];
   const destacada = props.find((p) => p.status === "TRANSFERIDA" || p.status === "ACEITA")?.id ?? custo;
   const carregando = ir.transferir.isPending ? ir.transferir.variables : undefined;
-  const erro = ir.transferir.error ?? ir.aprovar.error ?? ir.reprovar.error;
 
   const acao = (p: Proposta) => {
     if (a.transferir && (p.status === "ENVIADA" || p.status === "TRANSFERIDA"))
@@ -113,7 +124,7 @@ export function CompararPropostas({ id }: { id: string }) {
           Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta ordem de serviço tem <span className="font-num">{props.length}</span>.
         </p>
       )}
-      {erro && <p role="alert" className="mb-5 rounded-control bg-urgent/10 px-4 py-3 text-sm text-urgent">{erro.message}</p>}
+      {consulta.isError && <ErroConsulta compacto consulta={consulta} className="mb-5" />}
 
       {props.length === 0 ? (
         <EmptyState title="Nenhuma proposta ainda" description="Os prestadores desses tipos de serviço já veem esta ordem de serviço no mural." />

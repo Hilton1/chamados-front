@@ -1,12 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { FormError } from "@/components/auth/parts";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
 import { Button } from "@/components/ui/button";
 import { ChipsMulti, SimNao } from "@/components/ui/escolha";
 import { Field, Input } from "@/components/ui/field";
+import { errosDeCampo } from "@/lib/api";
 import { formatDocumento, formatTelefone, telefoneParaE164 } from "@/lib/format";
 import { useCategorias } from "@/lib/queries";
 import type { PrestadorInput } from "@/types";
@@ -45,10 +47,12 @@ export function PrestadorForm({
   emailDaConta?: string;
   onSalvar: (v: PrestadorInput) => void;
   salvando?: boolean;
-  erro?: string;
+  /** Erro do envio (texto ou o próprio erro da API, que também marca os campos que ela apontar). */
+  erro?: unknown;
   rotuloSalvar: string;
 }) {
-  const { data: categorias = [] } = useCategorias();
+  const consultaCategorias = useCategorias();
+  const categorias = consultaCategorias.data ?? [];
   const disponiveis = categorias.filter((c) => !c.interna);
   const travado = modo === "meu-cadastro";
 
@@ -61,6 +65,7 @@ export function PrestadorForm({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<Dados>({
     resolver,
@@ -76,6 +81,12 @@ export function PrestadorForm({
     },
   });
 
+  // Campos apontados pela API (ex.: CPF/CNPJ inválido) aparecem no próprio campo; o que foi digitado fica.
+  useEffect(() => {
+    for (const [campo, msg] of Object.entries(errosDeCampo(erro)))
+      if (campo in schema.shape) setError(campo as keyof Dados, { message: msg });
+  }, [erro, setError]);
+
   const enviar = (d: Dados) => {
     const v = schema.parse({ ...d, email: d.email || emailDaConta || "" });
     onSalvar({
@@ -88,7 +99,7 @@ export function PrestadorForm({
 
   return (
     <form onSubmit={handleSubmit(enviar)} noValidate className="space-y-4">
-      <FormError>{erro}</FormError>
+      <ErroEnvio erro={erro} />
 
       <Field label="Empresa ou profissional" htmlFor="razaoSocial" required error={errors.razaoSocial?.message}>
         <Input id="razaoSocial" autoComplete="organization" aria-invalid={!!errors.razaoSocial} {...register("razaoSocial")} />
@@ -136,6 +147,7 @@ export function PrestadorForm({
 
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Tipos de serviço que atende <span className="text-urgent">*</span></legend>
+        {consultaCategorias.isError && <ErroConsulta compacto consulta={consultaCategorias} className="mb-2" />}
         <Controller control={control} name="categoriaIds" render={({ field }) => (
           <ChipsMulti rotulo="Tipos de serviço" opcoes={disponiveis} valor={field.value} onChange={field.onChange} />
         )} />

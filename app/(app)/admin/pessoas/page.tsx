@@ -1,18 +1,20 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/card";
+import { EmptyState, PageHeader, SkeletonLinhas } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { Busca, Linhas, Selo } from "@/components/ui/lista";
 import { PERFIL_LABEL } from "@/lib/perfil";
+import { ErroConsulta } from "@/components/estado-erro";
 import { useCondominios, usePessoas } from "@/lib/queries";
 import type { Pessoa } from "@/types";
 
 export default function PessoasPage() {
-  const { data, isLoading } = usePessoas();
+  const consulta = usePessoas();
+  const { data, isLoading } = consulta;
   const { data: condominios = [] } = useCondominios();
   const [busca, setBusca] = useState("");
   const [condominioId, setCondominioId] = useState("");
@@ -42,9 +44,11 @@ export default function PessoasPage() {
         </Select>
       </div>
       {isLoading ? (
-        <Skeleton className="h-64" />
+        <SkeletonLinhas />
+      ) : !data ? (
+        <ErroConsulta consulta={consulta} titulo="Não foi possível carregar as pessoas" />
       ) : filtradas.length === 0 ? (
-        <EmptyState title="Ninguém por aqui" description="Ajuste a busca ou cadastre uma nova pessoa." />
+        <EmptyState icon={Users} title="Ninguém por aqui" description="Ajuste a busca ou cadastre uma nova pessoa." />
       ) : (
         <Linhas>
           {filtradas.map((p) => (

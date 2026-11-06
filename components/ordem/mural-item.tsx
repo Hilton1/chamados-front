@@ -17,7 +17,7 @@ export function MuralItem({ ordem: c }: { ordem: Ordem }) {
   return (
     <Link
       href={`/mural/${c.id}`}
-      className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink/30"
+      className="group entra-escalonado flex flex-col gap-3 rounded-card border border-line bg-surface p-5 transition-[border-color,background-color] duration-150 ease-out hover:border-ink/30 active:bg-brand-50"
     >
       <div className="flex items-center gap-2.5">
         {urgente ? (
@@ -44,7 +44,7 @@ export function MuralItem({ ordem: c }: { ordem: Ordem }) {
         </div>
         <span className="inline-flex items-center gap-1 text-sm font-semibold">
           {enviada ? "Editar proposta" : "Enviar proposta"}
-          <ChevronRight className="size-4" aria-hidden />
+          <ChevronRight className="size-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5" aria-hidden />
         </span>
       </div>
     </Link>

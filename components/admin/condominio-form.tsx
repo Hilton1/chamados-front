@@ -5,7 +5,8 @@ import { MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FormError } from "@/components/auth/parts";
+import { ErroConsulta, ErroEnvio } from "@/components/estado-erro";
+import { errosDeCampo } from "@/lib/api";
 import { Mapa } from "@/components/mapa";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -49,7 +50,8 @@ function validar(v: CondominioInput): Erros {
 export function CondominioForm({ condominio }: { condominio?: Condominio }) {
   const router = useRouter();
   const qc = useQueryClient();
-  const { data: pessoas = [] } = usePessoas();
+  const consultaPessoas = usePessoas();
+  const pessoas = consultaPessoas.data ?? [];
   const [v, setV] = useState<CondominioInput>(() => inicialDe(condominio));
   const [erros, setErros] = useState<Erros>({});
   const [buscando, setBuscando] = useState(false);
@@ -69,6 +71,11 @@ export function CondominioForm({ condominio }: { condominio?: Condominio }) {
       qc.invalidateQueries({ queryKey: ["me"] });
       router.push(condominio ? "/admin/condominios" : `/admin/condominios/${c.id}`);
     },
+    onError: (e) => {
+      setErros((atual) => ({ ...atual, ...(errosDeCampo(e) as Erros) }));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    meta: { sucesso: condominio ? "Condomínio salvo." : "Condomínio cadastrado.", erroInline: true },
   });
 
   async function localizar() {
@@ -102,7 +109,7 @@ export function CondominioForm({ condominio }: { condominio?: Condominio }) {
         <Card>
           <CardHeader title="Dados do condomínio" />
           <CardBody className="space-y-4">
-            <FormError>{salvar.error?.message}</FormError>
+            <ErroEnvio erro={salvar.error} />
             <Field label="Nome" htmlFor="nome" required error={erros.nome}>
               <Input id="nome" value={v.nome} onChange={(e) => set("nome", e.target.value)} aria-invalid={!!erros.nome} />
             </Field>
@@ -155,6 +162,7 @@ export function CondominioForm({ condominio }: { condominio?: Condominio }) {
         <Card>
           <CardHeader title="Aprovação das propostas" />
           <CardBody className="space-y-3">
+            {consultaPessoas.isError && <ErroConsulta compacto consulta={consultaPessoas} />}
             <p className="text-sm text-ink-soft">
               Quem aprova ou reprova a proposta escolhida. Pode ser o síndico, outra pessoa do condomínio ou a própria administradora.
             </p>

@@ -1,14 +1,16 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/card";
+import { EmptyState, PageHeader, SkeletonLinhas } from "@/components/ui/card";
 import { Linhas, Selo } from "@/components/ui/lista";
+import { ErroConsulta } from "@/components/estado-erro";
 import { useCondominios, usePessoas } from "@/lib/queries";
 
 export default function CondominiosPage() {
-  const { data, isLoading } = useCondominios();
+  const consulta = useCondominios();
+  const { data, isLoading } = consulta;
   const { data: pessoas = [] } = usePessoas();
   const qtd = (id: string) => pessoas.filter((p) => p.ativo && p.vinculos.some((v) => v.condominioId === id)).length;
 
@@ -20,12 +22,14 @@ export default function CondominiosPage() {
         actions={<Link href="/admin/condominios/novo" className={buttonVariants({ variant: "accent", size: "lg" })}><Plus className="size-5" aria-hidden /> Novo condomínio</Link>}
       />
       {isLoading ? (
-        <Skeleton className="h-64" />
-      ) : data!.length === 0 ? (
-        <EmptyState title="Nenhum condomínio cadastrado" description="Cadastre o primeiro para abrir ordens de serviço." />
+        <SkeletonLinhas />
+      ) : !data ? (
+        <ErroConsulta consulta={consulta} titulo="Não foi possível carregar os condomínios" />
+      ) : data.length === 0 ? (
+        <EmptyState icon={Building2} title="Nenhum condomínio cadastrado" description="Cadastre o primeiro para abrir ordens de serviço." action={<Link href="/admin/condominios/novo" className={buttonVariants({ variant: "accent" })}>Cadastrar condomínio</Link>} />
       ) : (
         <Linhas>
-          {data!.map((c) => (
+          {data.map((c) => (
             <li key={c.id}>
               <Link href={`/admin/condominios/${c.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 hover:bg-brand-50 sm:px-5">
                 <span className="min-w-0">

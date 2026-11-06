@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-control font-medium transition-[background-color,filter,transform] select-none active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50",
+  "relative inline-flex items-center justify-center gap-2 rounded-control font-medium transition-[background-color,border-color,color,filter,transform] duration-150 ease-out select-none active:scale-[0.98] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -37,11 +37,25 @@ export interface ButtonProps
   loading?: boolean;
 }
 
+/**
+ * `loading`: o spinner fica por cima do rótulo (que só fica transparente e segue legível para leitores
+ * de tela), então o botão não muda de largura; e não esmaece como o desabilitado.
+ */
 export function Button({ className, variant, size, loading, disabled, children, type = "button", ...props }: ButtonProps) {
   return (
-    <button type={type} className={cn(buttonVariants({ variant, size }), className)} disabled={disabled || loading} {...props}>
-      {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
-      {children}
+    <button
+      type={type}
+      className={cn(buttonVariants({ variant, size }), loading && "disabled:opacity-100", className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading && (
+        <span className="absolute inset-0 grid place-items-center">
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        </span>
+      )}
+      <span className={cn("inline-flex items-center justify-center gap-[inherit] transition-opacity duration-150", loading && "opacity-0")}>{children}</span>
     </button>
   );
 }

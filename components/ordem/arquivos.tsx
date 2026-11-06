@@ -61,14 +61,22 @@ export function EscolherArquivos({
 
   function adicionar(lista: FileList | null) {
     if (!lista) return;
-    setErro(undefined);
+    const problemas: string[] = [];
     const validos: File[] = [];
     for (const f of Array.from(lista)) {
       const problema = validarArquivo(f, tipo);
-      if (problema) setErro(problema);
+      if (problema) problemas.push(problema);
       else validos.push(f);
     }
-    onChange([...arquivos, ...validos].slice(0, max));
+    const todos = [...arquivos, ...validos];
+    if (todos.length > max) {
+      const fora = todos.length - max;
+      problemas.push(
+        `Dá para anexar até ${max} ${max === 1 ? "arquivo" : "arquivos"}; ${fora === 1 ? "1 ficou" : `${fora} ficaram`} de fora.`,
+      );
+    }
+    setErro(problemas.length ? problemas.join(" ") : undefined);
+    onChange(todos.slice(0, max));
   }
 
   const mensagem = erro ?? erroExterno;
@@ -99,7 +107,10 @@ export function EscolherArquivos({
             <li key={`${f.name}-${i}`} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1 truncate text-sm">{f.name}</span>
               <span className="font-num text-xs text-ink-soft">{formatTamanho(f.size)}</span>
-              <button type="button" aria-label={`Remover ${f.name}`} onClick={() => onChange(arquivos.filter((_, j) => j !== i))} className="grid size-8 place-items-center rounded-tag text-ink-soft hover:bg-brand-50">
+              <button type="button" aria-label={`Remover ${f.name}`} onClick={() => {
+                  setErro(undefined);
+                  onChange(arquivos.filter((_, j) => j !== i));
+                }} className="grid size-8 place-items-center rounded-tag text-ink-soft hover:bg-brand-50">
                 <X className="size-4" />
               </button>
             </li>
