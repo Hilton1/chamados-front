@@ -23,10 +23,10 @@ export function descreverPerfil(me: Pick<Me, "vinculos" | "administradora">, p: 
 /** Perfis que abrem ordens de serviço. */
 export const podeAbrirOrdem = (p: Perfil) => p !== "PRESTADOR";
 
-/** Quem pode anexar formulário para o prestador preencher (o zelador só abre OS simples). */
+/** Quem pode anexar formulário para o prestador preencher (o zelador só abre ordens de serviço simples). */
 export const podeAnexarFormulario = (p: Perfil) => p === "ADMIN" || p === "SINDICO" || p === "FISCAL";
 
-/** Tipo de serviço que o perfil pode escolher ao abrir uma OS. */
+/** Tipo de serviço que o perfil pode escolher ao abrir uma ordem de serviço. */
 export function podeAbrirCategoria(p: Perfil, c: Categoria) {
   if (!c.ativa) return false;
   if (p === "ADMIN") return true;
@@ -37,7 +37,7 @@ export function podeAbrirCategoria(p: Perfil, c: Categoria) {
 
 export const categoriasPermitidas = (p: Perfil, todas: Categoria[]) => todas.filter((c) => podeAbrirCategoria(p, c));
 
-/** Quem aprova a OS: a pessoa definida no condomínio ou, se não houver, qualquer pessoa da administradora. */
+/** Quem aprova a ordem de serviço: a pessoa definida no condomínio ou, se não houver, qualquer pessoa da administradora. */
 export const ehAprovador = (me: Me, o: Ordem) =>
   o.condominio.aprovador ? o.condominio.aprovador.id === me.id : me.perfil === "ADMIN";
 
@@ -49,7 +49,7 @@ export function acoesOrdem(me: Me, o: Ordem) {
   const s: StatusOrdem = o.status;
   const aprovador = ehAprovador(me, o);
   const administradoraAprova = !o.condominio.aprovador;
-  // Gestor da OS: administradora, síndico do condomínio ou quem aprova ali.
+  // Gestor da ordem de serviço: administradora, síndico do condomínio ou quem aprova ali.
   const gestor = me.perfil === "ADMIN" || me.perfil === "SINDICO" || aprovador;
   const notaPendente = o.exigeNotaFiscal && o.notasFiscais.length === 0;
   return {
@@ -61,7 +61,7 @@ export function acoesOrdem(me: Me, o: Ordem) {
     reprovar: aprovador && s === "AGUARDANDO_APROVACAO",
     whatsapp: gestor && s === "EM_EXECUCAO",
     concluir: gestor && s === "EM_EXECUCAO",
-    /** Concluir depende da NF do prestador quando a OS exige. */
+    /** Concluir depende da NF do prestador quando a ordem de serviço exige. */
     notaPendente,
     cancelar: gestor && s !== "CONCLUIDO" && s !== "CANCELADO",
     avaliar: gestor && s === "CONCLUIDO" && !o.avaliacao,
@@ -82,7 +82,7 @@ const INTERNOS: Perfil[] = ["ADMIN", "SINDICO", "FISCAL", "ZELADOR"];
 
 export const NAV: NavItem[] = [
   { href: "/", label: "Painel", icon: "painel", perfis: INTERNOS },
-  { href: "/ordens", label: "Ordens de serviço", curto: "OS", icon: "ordens", perfis: INTERNOS },
+  { href: "/ordens", label: "Ordens de serviço", curto: "Ordens", icon: "ordens", perfis: INTERNOS },
   { href: "/mural", label: "Mural", icon: "mural", perfis: ["PRESTADOR"] },
   { href: "/propostas", label: "Propostas", icon: "propostas", perfis: ["PRESTADOR"] },
   { href: "/meu-cadastro", label: "Meu cadastro", curto: "Cadastro", icon: "conta", perfis: ["PRESTADOR"] },

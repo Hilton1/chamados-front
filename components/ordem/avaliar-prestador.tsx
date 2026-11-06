@@ -43,7 +43,7 @@ export function AvaliarPrestador({ id }: { id: string }) {
       <EmptyState
         title="Avaliação indisponível"
         description="Só a administradora, o síndico ou quem aprova no condomínio avaliam, depois que o serviço é concluído."
-        action={<Link href={c ? `/ordens/${c.id}` : "/ordens"} className={buttonVariants()}>Voltar à OS</Link>}
+        action={<Link href={c ? `/ordens/${c.id}` : "/ordens"} className={buttonVariants()}>Voltar à ordem de serviço</Link>}
       />
     );
 
@@ -53,7 +53,7 @@ export function AvaliarPrestador({ id }: { id: string }) {
   return (
     <>
       <Link href={`/ordens/${c.id}`} className="mb-5 inline-flex h-9 items-center rounded-full bg-brand-100 px-3.5 text-sm font-medium text-ink hover:bg-brand-50">
-        ← Voltar à OS
+        ← Voltar à ordem de serviço
       </Link>
 
       <header className="mb-6">

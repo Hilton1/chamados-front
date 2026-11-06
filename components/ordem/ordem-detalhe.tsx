@@ -104,12 +104,12 @@ function Acoes({ c, ir }: { c: Ordem; ir: ReturnType<typeof useAcoes> }) {
               variant="dangerOutline"
               className="w-full"
               confirmTitle="Cancelar esta ordem de serviço?"
-              confirmText="Os prestadores deixam de ver a OS e as propostas são encerradas."
-              confirmLabel="Sim, cancelar OS"
+              confirmText="Os prestadores deixam de ver a ordem de serviço e as propostas são encerradas."
+              confirmLabel="Sim, cancelar ordem de serviço"
               onConfirm={() => ir.cancelar.mutate()}
               loading={ir.cancelar.isPending}
             >
-              Cancelar OS
+              Cancelar ordem de serviço
             </ConfirmButton>
           )}
         </div>
@@ -219,12 +219,12 @@ export function OrdemDetalhe({ id }: { id: string }) {
           {a.verPropostas && (
             <Secao titulo={`Propostas (${c.propostas.length})`}>
               {c.propostas.length === 0 ? (
-                <p className="text-sm text-ink-soft">Nenhuma proposta ainda. Os prestadores desses tipos de serviço já veem esta OS no mural.</p>
+                <p className="text-sm text-ink-soft">Nenhuma proposta ainda. Os prestadores desses tipos de serviço já veem esta ordem de serviço no mural.</p>
               ) : (
                 <div className="space-y-4">
                   {c.status === "ABERTO" && c.propostas.length < 3 && (
                     <p role="status" className="rounded-control bg-st-espera/10 px-3.5 py-2.5 text-sm text-st-espera">
-                      Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta OS tem <span className="font-num">{c.propostas.length}</span>.
+                      Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta ordem de serviço tem <span className="font-num">{c.propostas.length}</span>.
                     </p>
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-4">
@@ -253,8 +253,8 @@ export function OrdemDetalhe({ id }: { id: string }) {
             <Secao titulo={c.exigeNotaFiscal ? "Nota fiscal (obrigatória)" : "Nota fiscal"}>
               <p className="mb-3 text-sm text-ink-soft">
                 {c.exigeNotaFiscal
-                  ? "O prestador anexa a nota fiscal do serviço. A OS só pode ser concluída depois disso."
-                  : "Esta OS não exige nota fiscal, mas o prestador pode anexar."}
+                  ? "O prestador anexa a nota fiscal do serviço. A ordem de serviço só pode ser concluída depois disso."
+                  : "Esta ordem de serviço não exige nota fiscal, mas o prestador pode anexar."}
               </p>
               <ListaArquivos anexos={c.notasFiscais} vazio="O prestador ainda não anexou a nota fiscal." />
             </Secao>
@@ -262,7 +262,7 @@ export function OrdemDetalhe({ id }: { id: string }) {
 
           {c.status === "CONCLUIDO" && (
             <Secao titulo="Pagamento">
-              <p className="mb-3 text-sm text-ink-soft">Comprovante anexado por quem concluiu a OS.</p>
+              <p className="mb-3 text-sm text-ink-soft">Comprovante anexado por quem concluiu a ordem de serviço.</p>
               <ListaArquivos anexos={c.comprovantesPagamento} vazio="Nenhum comprovante anexado." />
             </Secao>
           )}

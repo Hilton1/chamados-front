@@ -33,11 +33,11 @@ export const useMural = () => useQuery({ queryKey: ["mural"], queryFn: listMural
 export const useMinhasPropostas = () =>
   useQuery({ queryKey: ["minhas-propostas"], queryFn: listMinhasPropostas });
 
-/** Tipos de serviço ativos (escolha na OS e no cadastro do prestador). */
+/** Tipos de serviço ativos (escolha na ordem de serviço e no cadastro do prestador). */
 export const useCategorias = () =>
   useQuery({ queryKey: ["categorias"], queryFn: () => listCategorias(), staleTime: 60_000 });
 
-/** Todos os tipos, inclusive inativos (tela de gestão e nomes em OS antigas). */
+/** Todos os tipos, inclusive inativos (tela de gestão e nomes em ordens de serviço antigas). */
 export const useTodasCategorias = () =>
   useQuery({ queryKey: ["categorias", "todas"], queryFn: () => listCategorias({ incluirInativas: true }) });
 

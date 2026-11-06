@@ -22,7 +22,7 @@ export default function MeuCadastroPage() {
   });
   return (
     <>
-      <PageHeader title="Meu cadastro" description="Mantenha o WhatsApp e os tipos de serviço em dia: o mural mostra as OS dos tipos que você atende." />
+      <PageHeader title="Meu cadastro" description="Mantenha o WhatsApp e os tipos de serviço em dia: o mural mostra as ordens de serviço dos tipos que você atende." />
       {isLoading ? (
         <Skeleton className="h-96" />
       ) : (

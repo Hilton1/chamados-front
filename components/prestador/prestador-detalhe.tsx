@@ -77,7 +77,7 @@ export function PrestadorDetalhe({ id }: { id: string }) {
               <CardHeader title="Autocadastro aguardando aprovação" />
               <CardBody className="space-y-3">
                 <p className="text-sm text-ink-soft">
-                  Confira os dados. Aprovado, o prestador passa a ver no mural as OS dos tipos de serviço que atende.
+                  Confira os dados. Aprovado, o prestador passa a ver no mural as ordens de serviço dos tipos de serviço que atende.
                   {!p.emiteNotaFiscal && " Ele informou que não emite nota fiscal: a aprovação fica bloqueada."}
                 </p>
                 <div className="flex flex-wrap gap-2">

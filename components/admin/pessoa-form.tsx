@@ -143,7 +143,7 @@ export function PessoaForm({ pessoa, condominioInicial }: { pessoa?: Pessoa; con
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-6">
-        <Alternar id="ativo" rotulo="Acesso ativo" descricao="Desativar bloqueia a entrada sem apagar o histórico das OS." valor={v.ativo} onChange={(x) => set("ativo", x)} />
+        <Alternar id="ativo" rotulo="Acesso ativo" descricao="Desativar bloqueia a entrada sem apagar o histórico das ordens de serviço." valor={v.ativo} onChange={(x) => set("ativo", x)} />
         <div className="flex flex-col gap-2">
           <Button type="submit" size="lg" variant="accent" loading={salvar.isPending}>{pessoa ? "Salvar alterações" : "Cadastrar pessoa"}</Button>
           <Link href="/admin/pessoas" className="text-center text-sm text-ink-soft underline underline-offset-2">Cancelar</Link>

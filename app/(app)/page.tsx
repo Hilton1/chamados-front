@@ -89,7 +89,7 @@ export default function PainelPage() {
         actions={
           podeAbrirOrdem(me.perfil) && (
             <Link href="/ordens/nova" className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hidden sm:inline-flex")}>
-              Abrir OS
+              Abrir ordem de serviço
             </Link>
           )
         }
@@ -128,7 +128,7 @@ export default function PainelPage() {
             )}
             {acompanhando.length > 0 && (
               <section>
-                <h2 className="mb-3 text-lg">{me.perfil === "FISCAL" || me.perfil === "ZELADOR" ? "Suas OS em andamento" : "Acompanhando"}</h2>
+                <h2 className="mb-3 text-lg">{me.perfil === "FISCAL" || me.perfil === "ZELADOR" ? "Suas ordens de serviço em andamento" : "Acompanhando"}</h2>
                 <div className="flex flex-col gap-3">
                   {acompanhando.slice(0, LIMITE_ACOMPANHANDO).map((c) => <OrdemCard key={c.id} ordem={c} mostrarCondominio={me.condominios.length > 1} />)}
                 </div>

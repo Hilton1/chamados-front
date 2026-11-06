@@ -234,7 +234,7 @@ function ordem(n: number, p: Semente): Ordem {
 //   Palmeiras (cond-1): aprovador = Carlos (síndico). Marta é fiscal e Antônio é zelador aqui.
 //   Solar do Farol (cond-2): aprovadora = a própria administradora. Marta é síndica aqui.
 //   Raimundo = Eletro Silva (f-1), atende Elétrica e Infraestrutura.
-// A tabela completa (OS × etapa × quem vê o quê) está em docs/fluxo.md §4.
+// A tabela completa (ordem de serviço × etapa × quem vê o quê) está em docs/fluxo.md §4.
 const solar = () => condominios[1];
 const MIN = 1 / 60;
 const pdf = (nome: string, por: string, horas: number, tipo: Anexo["tipo"]) => anexo(nome, "application/pdf", 180, por, horas, tipo);

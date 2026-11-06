@@ -131,7 +131,7 @@ export function CondominioForm({ condominio }: { condominio?: Condominio }) {
         <Card>
           <CardHeader title="Localização no mapa" />
           <CardBody className="space-y-4">
-            <p className="text-sm text-ink-soft">Aparece na OS. O prestador só vê a região aproximada até ser aprovado.</p>
+            <p className="text-sm text-ink-soft">Aparece na ordem de serviço. O prestador só vê a região aproximada até ser aprovado.</p>
             <Button variant="outline" onClick={localizar} loading={buscando} disabled={!v.endereco || !v.cidade}>
               <MapPin className="size-4" aria-hidden /> Localizar pelo endereço
             </Button>
@@ -175,7 +175,7 @@ export function CondominioForm({ condominio }: { condominio?: Condominio }) {
           </CardBody>
         </Card>
 
-        <Alternar id="ativo" rotulo="Condomínio ativo" descricao="Inativo não aparece para abrir OS. O histórico continua." valor={v.ativo} onChange={(x) => set("ativo", x)} />
+        <Alternar id="ativo" rotulo="Condomínio ativo" descricao="Inativo não aparece para abrir ordens de serviço. O histórico continua." valor={v.ativo} onChange={(x) => set("ativo", x)} />
 
         <div className="flex flex-col gap-2">
           <Button type="submit" size="lg" variant="accent" loading={salvar.isPending}>{condominio ? "Salvar alterações" : "Cadastrar condomínio"}</Button>

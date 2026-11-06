@@ -24,9 +24,9 @@ export interface Categoria {
   id: string;
   slug: string;
   nome: string;
-  interna: boolean; // só a administradora abre OS deste tipo (ex.: TI)
+  interna: boolean; // só a administradora abre ordens de serviço deste tipo (ex.: TI)
   zeladorPodeAbrir: boolean;
-  ativa: boolean; // inativa some das escolhas, mas continua nas OS antigas
+  ativa: boolean; // inativa some das escolhas, mas continua nas ordens de serviço antigas
 }
 
 export interface CategoriaInput {
@@ -146,7 +146,7 @@ export interface MeApi {
   email: string;
   administradora: boolean;
   vinculos: { condominio: Condominio; perfil: PerfilCondominio }[];
-  /** ADMIN: todos os condomínios ativos (para abrir OS e filtrar). */
+  /** ADMIN: todos os condomínios ativos (para abrir ordens de serviço e filtrar). */
   condominiosAdministrados?: Condominio[];
   prestador?: {
     id: string;
@@ -246,7 +246,7 @@ export interface Ordem {
   id: string;
   numero: number;
   condominio: Condominio;
-  categorias: Categoria[]; // uma OS pode envolver mais de um tipo de serviço
+  categorias: Categoria[]; // uma ordem de serviço pode envolver mais de um tipo de serviço
   criadoPor: { id: string; nome: string; perfil: Perfil };
   titulo: string;
   descricao: string;

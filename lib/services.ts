@@ -107,7 +107,7 @@ export async function getMe(): Promise<MeApi> {
 
 // ───────────────────────── Tipos de serviço ─────────────────────────
 
-/** Ativos por padrão (para escolher na OS e no cadastro do prestador); a tela de gestão pede todos. */
+/** Ativos por padrão (para escolher na ordem de serviço e no cadastro do prestador); a tela de gestão pede todos. */
 export async function listCategorias(opts: { incluirInativas?: boolean } = {}): Promise<Categoria[]> {
   if (IS_MOCK) {
     await delay(80);
@@ -327,7 +327,7 @@ export async function aprovarPrestador(id: string): Promise<Prestador> {
   return clone(p);
 }
 
-/** Soft delete: some do mural e das buscas; o histórico e as OS antigas continuam. */
+/** Soft delete: some do mural e das buscas; o histórico e as ordens de serviço antigas continuam. */
 export async function desativarPrestador(id: string, motivo?: string): Promise<Prestador> {
   if (!IS_MOCK) return api.patch<Prestador>(`/prestadores/${id}/desativar`, { motivo });
   await delay();
@@ -450,7 +450,7 @@ export async function createOrdem(input: NovaOrdemInput): Promise<Ordem> {
     const cats = mock.categorias.filter((c) => input.categoriaIds.includes(c.id));
     if (cats.length === 0) throw conflito("SEM_TIPO", "Escolha pelo menos um tipo de serviço.");
     if (cats.some((c) => !podeAbrirCategoria(me.perfil, c)))
-      throw new ApiError(403, "TIPO_NAO_PERMITIDO", "Seu perfil não pode abrir OS de um dos tipos escolhidos.");
+      throw new ApiError(403, "TIPO_NAO_PERMITIDO", "Seu perfil não pode abrir ordens de serviço de um dos tipos escolhidos.");
     const n = Math.max(0, ...mock.ordens.map((x) => x.numero - 100)) + 1;
     const urgente = input.urgencia === "URGENTE";
     const nova: Ordem = {
@@ -542,7 +542,7 @@ export async function aprovarProposta(ordemId: string, propostaId: string) {
   );
 }
 
-/** Quem aprova reprova a proposta transferida: ela é recusada e a OS volta para a administradora escolher outra. */
+/** Quem aprova reprova a proposta transferida: ela é recusada e a ordem de serviço volta para a administradora escolher outra. */
 export async function reprovarProposta(ordemId: string, propostaId: string, motivo?: string) {
   if (!IS_MOCK) return api.post<Ordem>(`/ordens/${ordemId}/reprovar`, { propostaId, motivo });
   await delay();
@@ -561,7 +561,7 @@ export async function reprovarProposta(ordemId: string, propostaId: string, moti
   );
 }
 
-/** Conclusão exige o comprovante de pagamento e, se a OS pedir, a nota fiscal já anexada pelo prestador. */
+/** Conclusão exige o comprovante de pagamento e, se a ordem de serviço pedir, a nota fiscal já anexada pelo prestador. */
 export async function concluirOrdem(id: string, comprovantes: File[]) {
   if (!IS_MOCK) {
     const body = new FormData();
@@ -574,7 +574,7 @@ export async function concluirOrdem(id: string, comprovantes: File[]) {
     id,
     (o) => {
       if (o.exigeNotaFiscal && o.notasFiscais.length === 0)
-        throw conflito("NOTA_FISCAL_PENDENTE", "Esta OS exige nota fiscal: o prestador ainda não anexou.");
+        throw conflito("NOTA_FISCAL_PENDENTE", "Esta ordem de serviço exige nota fiscal: o prestador ainda não anexou.");
       if (comprovantes.length === 0) throw conflito("PAGAMENTO_PENDENTE", "Anexe o comprovante de pagamento para concluir.");
       o.comprovantesPagamento.push(...comprovantes.map((f, i) => anexoMock(f, "PAGAMENTO", me.nome, i)));
       o.status = "CONCLUIDO";
@@ -701,7 +701,7 @@ export async function enviarProposta(ordemId: string, input: NovaPropostaInput) 
     const existente = o.propostas.find((p) => p.prestador.id === forn.id);
     const jaTemArquivo = !!existente && existente.status !== "CANCELADA" && existente.arquivos.length > 0;
     if (o.formularios.length > 0 && !jaTemArquivo && input.arquivos.length === 0)
-      throw conflito("FORMULARIO_OBRIGATORIO", "Esta OS pede o formulário preenchido. Anexe o arquivo para enviar a proposta.");
+      throw conflito("FORMULARIO_OBRIGATORIO", "Esta ordem de serviço pede o formulário preenchido. Anexe o arquivo para enviar a proposta.");
     const dados = {
       valor: input.valor,
       disponivelEm: new Date(input.disponivelEm).toISOString(),

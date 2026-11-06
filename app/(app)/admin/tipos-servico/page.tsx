@@ -44,9 +44,9 @@ function Editor({ categoria, onFechar }: { categoria: Categoria | null; onFechar
       <Field label="Nome" htmlFor="nome" required error={erro}>
         <Input id="nome" autoFocus placeholder="Ex.: Piscina" value={v.nome} onChange={(e) => set("nome", e.target.value)} aria-invalid={!!erro} />
       </Field>
-      <Alternar id="interna" rotulo="Uso interno" descricao="Só a administradora abre OS deste tipo (ex.: TI). Não aparece para prestadores no autocadastro." valor={v.interna} onChange={(x) => set("interna", x)} />
+      <Alternar id="interna" rotulo="Uso interno" descricao="Só a administradora abre ordens de serviço deste tipo (ex.: TI). Não aparece para prestadores no autocadastro." valor={v.interna} onChange={(x) => set("interna", x)} />
       <Alternar id="zelador" rotulo="Zelador pode abrir" descricao="Libera este tipo para o perfil de zelador (ex.: limpeza, jardinagem)." valor={v.zeladorPodeAbrir} onChange={(x) => set("zeladorPodeAbrir", x)} />
-      <Alternar id="ativa" rotulo="Ativo" descricao="Desativado some das escolhas, mas continua nas OS e cadastros antigos." valor={v.ativa} onChange={(x) => set("ativa", x)} />
+      <Alternar id="ativa" rotulo="Ativo" descricao="Desativado some das escolhas, mas continua nas ordens de serviço e cadastros antigos." valor={v.ativa} onChange={(x) => set("ativa", x)} />
       <div className="flex flex-col gap-2 pt-2">
         <Button type="submit" size="lg" variant="accent" loading={salvar.isPending}>{categoria ? "Salvar" : "Cadastrar tipo"}</Button>
         <Button size="lg" variant="ghost" onClick={onFechar}>Voltar</Button>
@@ -64,7 +64,7 @@ export default function TiposServicoPage() {
     <>
       <PageHeader
         title="Tipos de serviço"
-        description="Os tipos que aparecem ao abrir uma OS e no cadastro do prestador. O mural mostra a cada prestador as OS dos tipos que ele atende."
+        description="Os tipos que aparecem ao abrir uma ordem de serviço e no cadastro do prestador. O mural mostra a cada prestador as ordens de serviço dos tipos que ele atende."
         actions={<Button variant="accent" size="lg" onClick={() => setEditando(null)}><Plus className="size-5" aria-hidden /> Novo tipo</Button>}
       />
       {isLoading ? (

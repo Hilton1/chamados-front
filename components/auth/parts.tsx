@@ -29,7 +29,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="max-w-md">
           <h2 className="text-[2.6rem] leading-[1.08]">
-            Abriu a OS. Chegaram as propostas. <span className="text-accent">O condomínio decide.</span>
+            Abriu a ordem de serviço. Chegaram as propostas. <span className="text-accent">O condomínio decide.</span>
           </h2>
           <ol className="mt-10 space-y-3">
             {PASSOS.map(([n, texto]) => (

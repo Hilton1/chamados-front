@@ -123,7 +123,7 @@ export default function NovoOrdemPage() {
         <div className={cn("space-y-6", passo !== 1 && "hidden")}>
           <fieldset>
             <legend className="mb-1 text-sm font-medium">Tipos de serviço <span className="text-urgent">*</span></legend>
-            <p className="mb-2.5 text-sm text-ink-soft">Marque todos que a OS envolve. Prestadores de qualquer um deles veem a OS no mural.</p>
+            <p className="mb-2.5 text-sm text-ink-soft">Marque todos que a ordem de serviço envolve. Prestadores de qualquer um deles veem a ordem de serviço no mural.</p>
             <Controller
               control={control}
               name="categoriaIds"
@@ -155,7 +155,7 @@ export default function NovoOrdemPage() {
               )}
             />
             {errors.categoriaIds && <p role="alert" className="mt-2 text-sm text-urgent">{errors.categoriaIds.message}</p>}
-            {me.perfil === "ZELADOR" && <p className="mt-2 text-sm text-ink-soft">O zelador abre OS só dos tipos liberados pela administradora (ex.: limpeza).</p>}
+            {me.perfil === "ZELADOR" && <p className="mt-2 text-sm text-ink-soft">O zelador abre ordens de serviço só dos tipos liberados pela administradora (ex.: limpeza).</p>}
           </fieldset>
 
           <div className="space-y-3">
@@ -203,7 +203,7 @@ export default function NovoOrdemPage() {
           </fieldset>
 
           {urgencia === "URGENTE" && (
-            <Field box label="Receber propostas por quanto tempo?" htmlFor="prazo" hint="Depois desse prazo a OS deixa de aceitar propostas.">
+            <Field box label="Receber propostas por quanto tempo?" htmlFor="prazo" hint="Depois desse prazo a ordem de serviço deixa de aceitar propostas.">
               <Select id="prazo" {...register("prazoUrgenteHoras")}>
                 {[1, 2, 4, 8].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hora" : "horas"}</option>)}
               </Select>
@@ -276,7 +276,7 @@ export default function NovoOrdemPage() {
           <fieldset>
             <legend className="mb-1 text-sm font-medium">Exigir nota fiscal do prestador?</legend>
             <p className="mb-2.5 text-sm text-ink-soft">
-              Se sim, o prestador aprovado precisa anexar a nota fiscal, e a OS só pode ser concluída depois disso.
+              Se sim, o prestador aprovado precisa anexar a nota fiscal, e a ordem de serviço só pode ser concluída depois disso.
             </p>
             <Controller control={control} name="exigeNotaFiscal" render={({ field }) => (
               <SimNao valor={field.value} onChange={field.onChange} rotulos={["Sim, exigir nota", "Não precisa"]} />

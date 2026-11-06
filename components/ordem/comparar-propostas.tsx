@@ -91,7 +91,7 @@ export function CompararPropostas({ id }: { id: string }) {
   return (
     <>
       <Link href={`/ordens/${c.id}`} className="mb-5 inline-flex h-9 items-center rounded-full bg-brand-100 px-3.5 text-sm font-medium text-ink hover:bg-brand-50">
-        ← Voltar à OS
+        ← Voltar à ordem de serviço
       </Link>
 
       <header className="mb-6 flex items-end justify-between gap-6">
@@ -110,13 +110,13 @@ export function CompararPropostas({ id }: { id: string }) {
 
       {c.status === "ABERTO" && props.length < 3 && (
         <p role="status" className="mb-5 rounded-control bg-st-espera/10 px-4 py-3 text-sm text-st-espera">
-          Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta OS tem <span className="font-num">{props.length}</span>.
+          Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta ordem de serviço tem <span className="font-num">{props.length}</span>.
         </p>
       )}
       {erro && <p role="alert" className="mb-5 rounded-control bg-urgent/10 px-4 py-3 text-sm text-urgent">{erro.message}</p>}
 
       {props.length === 0 ? (
-        <EmptyState title="Nenhuma proposta ainda" description="Os prestadores desses tipos de serviço já veem esta OS no mural." />
+        <EmptyState title="Nenhuma proposta ainda" description="Os prestadores desses tipos de serviço já veem esta ordem de serviço no mural." />
       ) : (
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] md:gap-4 md:overflow-visible md:px-0">
           {props.map((p) => {
@@ -193,7 +193,7 @@ export function CompararPropostas({ id }: { id: string }) {
           </p>
           <p className="mt-0.5 text-sm text-on-brand/70">
             {a.reprovar
-              ? "Aprovar recusa as demais de uma vez. Reprovar devolve a OS para a administradora transferir outra."
+              ? "Aprovar recusa as demais de uma vez. Reprovar devolve a ordem de serviço para a administradora transferir outra."
               : `Quem aprova neste condomínio: ${c.condominio.aprovador?.nome ?? "a administradora"}. A proposta aprovada segue para execução e as demais são recusadas automaticamente.`}
           </p>
         </div>

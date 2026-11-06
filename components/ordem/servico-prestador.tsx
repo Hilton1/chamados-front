@@ -38,7 +38,7 @@ export function ServicoPrestador({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-mono text-sm text-ink-soft">#{c.numero}</span>
           <PropostaTag status={p.status} />
-          <span className="text-xs text-ink-soft">OS: {STATUS_LABEL[c.status].toLowerCase()}</span>
+          <span className="text-xs text-ink-soft">Ordem de serviço: {STATUS_LABEL[c.status].toLowerCase()}</span>
         </div>
         <h1 className="mt-3 max-w-3xl text-[1.65rem] leading-tight sm:text-4xl">{c.titulo}</h1>
         <p className="mt-2 text-sm text-ink-soft">{nomesCategorias(c)} · {c.local} · {c.condominio.nome}</p>
@@ -80,8 +80,8 @@ export function ServicoPrestador({ id }: { id: string }) {
               <CardBody className="space-y-4">
                 <p className="text-sm text-ink-soft">
                   {c.exigeNotaFiscal
-                    ? "Esta OS exige nota fiscal. O condomínio só consegue concluir e registrar o pagamento depois que você anexar."
-                    : "Esta OS não exige nota fiscal, mas você pode anexar."}
+                    ? "Esta ordem de serviço exige nota fiscal. O condomínio só consegue concluir e registrar o pagamento depois que você anexar."
+                    : "Esta ordem de serviço não exige nota fiscal, mas você pode anexar."}
                 </p>
                 <ListaArquivos anexos={c.notasFiscais} vazio="Nenhuma nota anexada ainda." />
                 {c.status === "EM_EXECUCAO" && <EnviarComprovacao ordemId={c.id} tipo="NOTA_FISCAL" />}
@@ -93,7 +93,7 @@ export function ServicoPrestador({ id }: { id: string }) {
             <Card>
               <CardHeader title="Pagamento" />
               <CardBody className="space-y-3">
-                <p className="text-sm text-ink-soft">Comprovante anexado pelo condomínio ao concluir a OS.</p>
+                <p className="text-sm text-ink-soft">Comprovante anexado pelo condomínio ao concluir a ordem de serviço.</p>
                 <ListaArquivos anexos={c.comprovantesPagamento} vazio="Nenhum comprovante anexado." />
               </CardBody>
             </Card>

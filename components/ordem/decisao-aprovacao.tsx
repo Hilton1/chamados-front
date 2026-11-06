@@ -25,8 +25,8 @@ export function AprovarProposta({ c, p, ir, children = "Aprovar proposta", ...bt
       confirmTitle={`Aprovar a proposta de ${p.prestador.razaoSocial}?`}
       confirmText={
         n > 0
-          ? `As outras ${n} ${n === 1 ? "proposta será recusada" : "propostas serão recusadas"} automaticamente e a OS passa para execução.`
-          : "A OS passa para execução."
+          ? `As outras ${n} ${n === 1 ? "proposta será recusada" : "propostas serão recusadas"} automaticamente e a ordem de serviço passa para execução.`
+          : "A ordem de serviço passa para execução."
       }
       confirmLabel="Sim, aprovar"
       onConfirm={() => ir.aprovar.mutate(p.id)}
@@ -45,7 +45,7 @@ export function ReprovarProposta({ p, ir, children = "Reprovar", ...btn }: Base 
       {...btn}
       loading={ir.reprovar.isPending}
       confirmTitle={`Reprovar a proposta de ${p.prestador.razaoSocial}?`}
-      confirmText="A OS volta para a administradora, que pode transferir outra proposta. As demais continuam valendo."
+      confirmText="A ordem de serviço volta para a administradora, que pode transferir outra proposta. As demais continuam valendo."
       confirmLabel="Sim, reprovar"
       extra={
         <label className="block">

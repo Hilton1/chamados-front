@@ -45,7 +45,7 @@ export function MuralDetalhe({ id }: { id: string }) {
   const router = useRouter();
 
   const propostaAtiva = c?.minhaProposta && c.minhaProposta.status !== "CANCELADA" ? c.minhaProposta : undefined;
-  // Reprovada pelo aprovador do condomínio: não dá para editar nem reenviar nesta OS.
+  // Reprovada pelo aprovador do condomínio: não dá para editar nem reenviar nesta ordem de serviço.
   const reprovada = c?.minhaProposta?.status === "RECUSADA" ? c.minhaProposta : undefined;
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [erroArquivo, setErroArquivo] = useState<string>();
@@ -127,11 +127,11 @@ export function MuralDetalhe({ id }: { id: string }) {
           <CardBody>
             {reprovada ? (
               <div className="space-y-2 text-sm">
-                <p><strong>Sua proposta não foi aprovada.</strong> A administradora pode escolher outra proposta desta OS.</p>
+                <p><strong>Sua proposta não foi aprovada.</strong> A administradora pode escolher outra proposta desta ordem de serviço.</p>
                 {reprovada.motivoRecusa && <p className="text-ink-soft">Motivo informado: “{reprovada.motivoRecusa}”</p>}
               </div>
             ) : encerrado && !propostaAtiva ? (
-              <p className="text-sm text-ink-soft">Esta OS não recebe mais propostas.</p>
+              <p className="text-sm text-ink-soft">Esta ordem de serviço não recebe mais propostas.</p>
             ) : (
               <form
                 id="form-proposta"
@@ -154,7 +154,7 @@ export function MuralDetalhe({ id }: { id: string }) {
                   htmlFor="disponivelEm"
                   required
                   error={errors.disponivelEm?.message}
-                  hint={urgente ? "OS urgente: diga com precisão a hora em que consegue chegar." : "Se estiver com a agenda cheia, informe a data real."}
+                  hint={urgente ? "Ordem de serviço urgente: diga com precisão a hora em que consegue chegar." : "Se estiver com a agenda cheia, informe a data real."}
                 >
                   <Input id="disponivelEm" type="datetime-local" disabled={encerrado} aria-invalid={!!errors.disponivelEm} className="font-num" {...register("disponivelEm")} />
                 </Field>

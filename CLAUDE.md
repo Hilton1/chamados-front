@@ -10,7 +10,7 @@ Ciclo: **ordem de serviço → propostas → comparação → transferência (ad
 **Fluxo completo por perfil, cadastros e roteiro de teste: [docs/fluxo.md](docs/fluxo.md).**
 
 **Vocabulário (feedback do professor, 01 e 04/10/2026):**
-- **Ordem de serviço** (curto: **OS**; feminino: "a OS foi concluída"), nunca "chamado". Código: `Ordem`, `listOrdens`, rotas `/ordens`, `/ordens/nova`.
+- **Ordem de serviço** por extenso em toda a interface (**nunca a sigla "OS"**; feminino: "a ordem de serviço foi concluída"), nunca "chamado". Só a barra inferior do celular usa o rótulo curto "Ordens". Código: `Ordem`, `listOrdens`, rotas `/ordens`, `/ordens/nova`.
 - **Prestador de serviço**, nunca "fornecedor". Código: `Prestador`/`PRESTADOR`.
 - A administradora **transfere para aprovação** (`TRANSFERIDA`, selo "Em aprovação"), não "indica".
 - **Tipos de serviço** (Elétrica, Piscina…) são cadastrados pela administradora; no código continuam `Categoria`.

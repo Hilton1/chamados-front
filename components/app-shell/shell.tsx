@@ -192,7 +192,7 @@ function Sidebar() {
         <div className="px-3 pb-3 lg:px-4">
           <Link href="/ordens/nova" className={cn(buttonVariants({ variant: "accent" }), "w-full px-0 lg:px-4")} title="Nova ordem de serviço">
             <Plus className="size-5" aria-hidden />
-            <span className="hidden lg:inline">Nova OS</span>
+            <span className="hidden lg:inline">Nova ordem de serviço</span>
           </Link>
         </div>
       )}
