@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useClerk } from "@clerk/nextjs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -28,6 +28,21 @@ export function useTrocarPerfil() {
   if (!ctx) throw new Error("useTrocarPerfil fora do MeGate");
   return ctx.trocarPerfil;
 }
+
+/** "Sair" nas telas de bloqueio (cadastro em análise, acesso desativado, erro): sem isso a pessoa fica presa na conta. */
+function SairClerk() {
+  const { signOut } = useClerk();
+  return (
+    <Button variant="ghost" onClick={() => signOut({ redirectUrl: "/entrar" })}>
+      Sair e entrar com outra conta
+    </Button>
+  );
+}
+function SairMock() {
+  const router = useRouter();
+  return <Button variant="ghost" onClick={() => router.push("/entrar")}>Sair e entrar com outra conta</Button>;
+}
+const Sair = IS_MOCK ? SairMock : SairClerk;
 
 function FullScreen({ children }: { children: ReactNode }) {
   return (
@@ -160,6 +175,8 @@ function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactN
         <p className="max-w-sm text-sm text-ink-soft">
           A administradora precisa aprovar seu cadastro antes de você ver as ordens de serviço. Assim que for aprovado, o acesso é liberado.
         </p>
+        <Button variant="outline" onClick={tentarNovamente} loading={isFetching}>Já fui aprovado? Verificar de novo</Button>
+        <Sair />
       </FullScreen>
     );
 
@@ -171,6 +188,7 @@ function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactN
         <p className="max-w-sm text-sm text-ink-soft">
           Seu cadastro está inativo ou sem condomínio vinculado. Fale com a administradora para reativar.
         </p>
+        <Sair />
       </FullScreen>
     );
 
@@ -186,6 +204,7 @@ function MeGateInner({ enabled, children }: { enabled: boolean; children: ReactN
           O servidor não respondeu a tempo. Confira sua internet e tente de novo; se ele estava em repouso, a próxima tentativa costuma funcionar.
         </p>
         <Button variant="accent" onClick={tentarNovamente} loading={isFetching}>Tentar novamente</Button>
+        <Sair />
       </FullScreen>
     );
 

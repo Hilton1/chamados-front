@@ -147,8 +147,14 @@ function montarErro(status: number, corpo: unknown): ApiError {
 
   let mensagem: string;
   if (tipo === "validacao" && campos.length > 0) {
-    const lista = campos.slice(0, 3).map((c) => `${rotuloCampo(c.campo)} (${c.mensagem})`);
-    mensagem = `Confira ${campos.length === 1 ? "o campo" : "os campos"}: ${lista.join(", ")}${campos.length > 3 ? "…" : "."}`;
+    const semPonto = (t: string) => t.replace(/[.!]+$/, "");
+    if (campos.length === 1) {
+      const [c] = campos;
+      mensagem = `${rotuloCampo(c.campo)}: ${semPonto(c.mensagem)}.`;
+    } else {
+      const lista = campos.slice(0, 3).map((c) => `${rotuloCampo(c.campo)} (${semPonto(c.mensagem)})`);
+      mensagem = `Confira os campos: ${lista.join(", ")}${campos.length > 3 ? "…" : "."}`;
+    }
   } else if (tipo === "rede" || tipo === "tempo" || tipo === "indisponivel" || tipo === "servidor" || tipo === "limite") {
     mensagem = MENSAGENS[tipo]; // corpo pode ser HTML do Render/proxy
   } else if (mensagemApi && !CODIGOS_TECNICOS.test(codigo) && mensagemApi !== "Dados inválidos.") {
@@ -192,7 +198,7 @@ export function errosDeCampo(e: unknown): Record<string, string> {
   const r: Record<string, string> = {};
   for (const c of e.campos) {
     const raiz = c.campo.split(".")[0];
-    if (raiz && !r[raiz]) r[raiz] = c.mensagem.charAt(0).toUpperCase() + c.mensagem.slice(1) + ".";
+    if (raiz && !r[raiz]) r[raiz] = c.mensagem.charAt(0).toUpperCase() + c.mensagem.slice(1).replace(/[.!]+$/, "") + ".";
   }
   return r;
 }

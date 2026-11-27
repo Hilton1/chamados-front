@@ -382,8 +382,10 @@ function escopoMock(o: Ordem, me: Me) {
 }
 
 const pesoUrgencia = (o: Ordem) => (o.urgencia === "URGENTE" ? 0 : 1);
+const encerrada = (o: Ordem) => (o.status === "CONCLUIDO" || o.status === "CANCELADO" ? 1 : 0);
+// Igual à API: ativas primeiro (urgentes no topo), depois as encerradas; mais recentes antes.
 const ordenar = (a: Ordem, b: Ordem) =>
-  pesoUrgencia(a) - pesoUrgencia(b) || +new Date(b.createdAt) - +new Date(a.createdAt);
+  encerrada(a) - encerrada(b) || pesoUrgencia(a) - pesoUrgencia(b) || +new Date(b.createdAt) - +new Date(a.createdAt);
 
 /** Aproxima coordenadas (~1 km) para não expor o endereço exato a quem ainda não foi selecionado. */
 const aproximar = (n: number) => Math.round(n * 100) / 100;

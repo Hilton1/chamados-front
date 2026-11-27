@@ -54,7 +54,7 @@ export function OrdemCard({ ordem: c, mostrarCondominio }: { ordem: Ordem; mostr
         </h3>
         <p className="text-sm text-ink-soft">
           Aberta {haQuanto(c.createdAt)} · {propostas}
-          {c.status === "ABERTO" && c.totalPropostas > 0 && c.totalPropostas < 3 && <span className="font-medium text-st-espera"> · faltam {3 - c.totalPropostas} para o mínimo</span>}
+          {c.status === "ABERTO" && c.totalPropostas > 0 && c.totalPropostas < 3 && <span className="font-medium text-st-espera"> · {3 - c.totalPropostas === 1 ? "falta 1" : `faltam ${3 - c.totalPropostas}`} para o mínimo</span>}
         </p>
       </div>
 

@@ -73,8 +73,8 @@ export const usePessoas = () => useQuery({ queryKey: ["pessoas"], queryFn: listP
 
 export const usePessoa = (id: string) => useQuery({ queryKey: ["pessoa", id], queryFn: () => getPessoa(id) });
 
-export const usePrestadores = (f: FiltroPrestadores = {}) =>
-  useQuery({ queryKey: ["prestadores", f], queryFn: () => listPrestadores(f), placeholderData: keepPreviousData });
+export const usePrestadores = (f: FiltroPrestadores = {}, opts: { enabled?: boolean } = {}) =>
+  useQuery({ queryKey: ["prestadores", f], queryFn: () => listPrestadores(f), placeholderData: keepPreviousData, enabled: opts.enabled ?? true });
 
 export const usePrestador = (id: string) =>
   useQuery({ queryKey: ["prestador", id], queryFn: () => getPrestador(id) });

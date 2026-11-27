@@ -2,7 +2,8 @@
 
 import { Plus, SearchX } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useState } from "react";
 import { useMe } from "@/components/app-shell/me-gate";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageHeader, SkeletonLinhas } from "@/components/ui/card";
@@ -22,10 +23,21 @@ const SITUACOES: { id: FiltroPrestadores["situacao"]; rotulo: string }[] = [
 ];
 
 export default function PrestadoresPage() {
+  return (
+    <Suspense fallback={<SkeletonLinhas quantidade={5} />}>
+      <PrestadoresConteudo />
+    </Suspense>
+  );
+}
+
+function PrestadoresConteudo() {
   const me = useMe();
   const admin = me.perfil === "ADMIN";
+  const params = useSearchParams();
   const [busca, setBusca] = useState("");
-  const [situacao, setSituacao] = useState<FiltroPrestadores["situacao"]>(admin ? undefined : "ATIVO");
+  // ?situacao=PENDENTE vem do aviso do painel ("prestador aguardando aprovação").
+  const daUrl = SITUACOES.find((s) => s.id && s.id === params.get("situacao"))?.id;
+  const [situacao, setSituacao] = useState<FiltroPrestadores["situacao"]>(admin ? daUrl : "ATIVO");
   const [categoriaId, setCategoriaId] = useState("");
   const { data: categorias = [] } = useTodasCategorias();
   const consulta = usePrestadores({ busca: useDeferredValue(busca), situacao, categoriaId: categoriaId || undefined });

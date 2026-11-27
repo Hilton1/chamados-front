@@ -33,6 +33,12 @@ export function tempoRelativo(iso: string, agora = Date.now()) {
   return rtf.format(Math.round(diffMin / 1440), "day");
 }
 
+/** "Prazo termina em 2 dias" / "Prazo de propostas encerrado há 3 dias". */
+export function textoPrazo(iso: string, agora = Date.now()) {
+  const rel = tempoRelativo(iso, agora);
+  return new Date(iso).getTime() > agora ? `Prazo termina ${rel}` : `Prazo de propostas encerrado ${rel}`;
+}
+
 export function formatTelefone(v: string) {
   const d = v.replace(/\D/g, "").replace(/^55/, "").slice(0, 11);
   if (d.length <= 2) return d;
@@ -80,7 +86,7 @@ export const formatDataLonga = (d = new Date()) => {
 
 export function saudacao(d = new Date()) {
   const h = d.getHours();
-  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  return h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite";
 }
 
 export function minutosDesde(iso: string, agora = Date.now()) {

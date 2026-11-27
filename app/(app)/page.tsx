@@ -6,10 +6,10 @@ import { useMe } from "@/components/app-shell/me-gate";
 import { OrdemCard } from "@/components/ordem/ordem-card";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageHeader, SectionLabel, SkeletonCards } from "@/components/ui/card";
-import { formatDataLonga, saudacao, tempoRelativo } from "@/lib/format";
+import { formatDataLonga, saudacao, textoPrazo } from "@/lib/format";
 import { acoesOrdem, nomeAprovador, podeAbrirOrdem } from "@/lib/perfil";
 import { ErroConsulta } from "@/components/estado-erro";
-import { useOrdens } from "@/lib/queries";
+import { useOrdens, usePrestadores } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Me, Ordem } from "@/types";
 
@@ -39,13 +39,13 @@ function avisosPara(me: Me, todos: Ordem[]): Aviso[] {
     if (me.perfil === "ADMIN") {
       if (reprovado) add(c, `#${c.numero}: ${nomeAprovador(c)} reprovou a proposta. Transfira outra.`);
       else if (c.status === "ABERTO" && c.totalPropostas < 3)
-        add(c, `#${c.numero} tem ${c.totalPropostas} de 3 propostas. Prazo ${tempoRelativo(c.prazoPropostasAte)}.`);
+        add(c, `#${c.numero} tem ${c.totalPropostas} de 3 propostas. ${textoPrazo(c.prazoPropostasAte)}.`);
       if (c.status === "AGUARDANDO_APROVACAO" && !a.reprovar) add(c, `#${c.numero} espera a decisão de ${nomeAprovador(c)}.`);
     } else if (me.perfil === "SINDICO") {
       if (c.status === "AGUARDANDO_APROVACAO" && !a.reprovar) add(c, `#${c.numero} está com ${nomeAprovador(c)} para aprovação.`);
     } else {
       // fiscal e zelador acompanham o que abriram
-      if (c.status === "ABERTO" && c.totalPropostas === 0) add(c, `#${c.numero} ainda não recebeu propostas. Prazo ${tempoRelativo(c.prazoPropostasAte)}.`);
+      if (c.status === "ABERTO" && c.totalPropostas === 0) add(c, `#${c.numero} ainda não recebeu propostas. ${textoPrazo(c.prazoPropostasAte)}.`);
       if (reprovado) add(c, `#${c.numero} voltou para a administradora escolher outra proposta.`);
       if (c.status === "AGUARDANDO_APROVACAO" && !a.reprovar) add(c, `#${c.numero} está com ${nomeAprovador(c)} para aprovação.`);
     }
@@ -74,7 +74,20 @@ export default function PainelPage() {
   };
   const agora = ordens.filter(pedeAcao);
   const acompanhando = ordens.filter((c) => !pedeAcao(c));
-  const avisos = avisosPara(me, data ?? []);
+  // Autocadastros esperando a administradora (só ela vê e aprova).
+  const pendentes = usePrestadores({ situacao: "PENDENTE" }, { enabled: me.perfil === "ADMIN" }).data ?? [];
+  const avisos = [
+    ...(me.perfil === "ADMIN" && pendentes.length > 0
+      ? [{
+          id: "prestadores-pendentes",
+          href: "/prestadores?situacao=PENDENTE",
+          texto: pendentes.length === 1
+            ? `${pendentes[0].razaoSocial} pediu cadastro como prestador. Confira e aprove.`
+            : `${pendentes.length} prestadores aguardam a aprovação do cadastro.`,
+        }]
+      : []),
+    ...avisosPara(me, data ?? []),
+  ];
 
   // Resumo clicável: cada chip leva à lista já filtrada.
   const resumo = [

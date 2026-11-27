@@ -81,7 +81,7 @@ function OrdensConteudo() {
     <>
       <PageHeader
         title="Ordens de serviço"
-        description={!data ? undefined : `${aguardando} aguardando propostas · ${prontos} prontos para decisão`}
+        description={!data ? undefined : `${aguardando} aguardando propostas · ${prontos} ${prontos === 1 ? "pronta" : "prontas"} para decisão`}
         actions={podeAbrirOrdem(me.perfil) && <Link href="/ordens/nova" className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hidden sm:inline-flex")}>Abrir ordem</Link>}
       />
 
@@ -129,7 +129,7 @@ function OrdensConteudo() {
         )}
       </div>
 
-      <Paginacao pagina={pagina} total={data?.total ?? 0} porPagina={POR_PAGINA} onChange={(n) => setPg({ chave, n })} />
+      <Paginacao pagina={pagina} total={data?.total ?? 0} porPagina={POR_PAGINA} substantivo="ordens de serviço" onChange={(n) => setPg({ chave, n })} />
     </>
   );
 }

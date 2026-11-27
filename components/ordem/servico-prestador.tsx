@@ -56,17 +56,30 @@ export function ServicoPrestador({ id }: { id: string }) {
         <p className="mt-2 text-sm text-ink-soft">{nomesCategorias(c)} · {c.local} · {c.condominio.nome}</p>
       </header>
 
+      {c.status === "CANCELADO" && (
+        <p role="status" className="mb-6 rounded-control border border-line bg-surface px-4 py-3 text-sm">
+          <span className="font-medium">Esta ordem de serviço foi cancelada pelo condomínio.</span>{" "}
+          <span className="text-ink-soft">Sua proposta tinha sido aprovada, mas o serviço não vai mais acontecer.</span>
+        </p>
+      )}
+
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <aside className="order-first space-y-6 lg:order-last">
           <Card>
-            <CardHeader title="Sua proposta aprovada" />
+            <CardHeader title={c.status === "CANCELADO" ? "Sua proposta (ordem cancelada)" : "Sua proposta aprovada"} />
             <CardBody>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                 <dt className="text-ink-soft">Valor</dt><dd className="font-num font-semibold">{formatBRL(p.valor)}</dd>
                 <dt className="text-ink-soft">Começa em</dt><dd className="font-num">{formatDataHora(p.disponivelEm)}</dd>
                 <dt className="text-ink-soft">Execução</dt><dd className="font-num">{formatDuracao(p.tempoExecucaoHoras)}</dd>
               </dl>
-              <p className="mt-3 text-sm text-ink-soft">O condomínio vai falar com você pelo WhatsApp cadastrado.</p>
+              <p className="mt-3 text-sm text-ink-soft">
+                {c.status === "EM_EXECUCAO"
+                  ? "O condomínio vai falar com você pelo WhatsApp cadastrado."
+                  : c.status === "CONCLUIDO"
+                    ? "Serviço concluído pelo condomínio. O comprovante de pagamento está nesta página."
+                    : "O condomínio cancelou esta ordem de serviço. Não é preciso executar o serviço."}
+              </p>
             </CardBody>
           </Card>
         </aside>

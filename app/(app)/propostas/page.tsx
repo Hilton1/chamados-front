@@ -28,6 +28,8 @@ function Linha({ c }: { c: Ordem }) {
         <p className="font-num font-semibold">{formatBRL(p.valor)}</p>
         {c.status === "CANCELADO" ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink"><span className="size-1.5 rounded-full bg-st-cancel" aria-hidden />Ordem de serviço cancelada</span>
+        ) : c.status === "CONCLUIDO" && p.status === "ACEITA" ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink"><span className="size-1.5 rounded-full bg-st-ok" aria-hidden />Serviço concluído</span>
         ) : (
           <PropostaTag status={p.status} variant="dot" />
         )}
