@@ -13,10 +13,11 @@ import {
   listMinhasPropostas,
   listMural,
   listOrdens,
+  listOrdensPaginada,
   listPessoas,
   listPrestadores,
 } from "@/lib/services";
-import type { FiltroOrdens, FiltroPrestadores } from "@/types";
+import type { FiltroOrdens, FiltroOrdensPaginado, FiltroPrestadores } from "@/types";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -34,6 +35,13 @@ export const useOrdens = (f: FiltroOrdens = {}) =>
   useQuery({
     queryKey: ["ordens", f],
     queryFn: () => listOrdens(f),
+    placeholderData: keepPreviousData,
+  });
+
+export const useOrdensPaginadas = (f: FiltroOrdensPaginado) =>
+  useQuery({
+    queryKey: ["ordens", "pagina", f],
+    queryFn: () => listOrdensPaginada(f),
     placeholderData: keepPreviousData,
   });
 

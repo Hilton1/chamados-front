@@ -3,6 +3,7 @@
 import { FileText, ImageIcon, Paperclip, X } from "lucide-react";
 import { useState } from "react";
 import { acceptPara, ARQUIVOS, validarArquivo } from "@/lib/arquivos";
+import { comprimirImagens } from "@/lib/imagem";
 import { formatDataHora, formatTamanho } from "@/lib/format";
 import type { Anexo, TipoAnexo } from "@/types";
 
@@ -58,12 +59,16 @@ export function EscolherArquivos({
   disabled?: boolean;
 }) {
   const [erro, setErro] = useState<string>();
+  const [preparando, setPreparando] = useState(false);
 
-  function adicionar(lista: FileList | null) {
-    if (!lista) return;
+  async function adicionar(lista: File[]) {
+    if (lista.length === 0) return;
+    setPreparando(true);
+    const escolhidos = await comprimirImagens(lista);
+    setPreparando(false);
     const problemas: string[] = [];
     const validos: File[] = [];
-    for (const f of Array.from(lista)) {
+    for (const f of escolhidos) {
       const problema = validarArquivo(f, tipo);
       if (problema) problemas.push(problema);
       else validos.push(f);
@@ -85,16 +90,17 @@ export function EscolherArquivos({
     <div className="space-y-2">
       <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-control border border-dashed border-ink/30 px-4 py-4 text-sm font-medium hover:bg-brand-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
         <Paperclip className="size-4" aria-hidden />
-        {rotulo}
+        {preparando ? "Preparando arquivos…" : rotulo}
         <input
           type="file"
           accept={acceptPara(tipo)}
           multiple={max > 1}
-          disabled={disabled}
+          disabled={disabled || preparando}
           className="sr-only"
           onChange={(e) => {
-            adicionar(e.target.files);
+            const lista = e.target.files ? Array.from(e.target.files) : [];
             e.target.value = "";
+            void adicionar(lista);
           }}
         />
       </label>

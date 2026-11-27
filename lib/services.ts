@@ -14,6 +14,9 @@ import type {
   Condominio,
   CondominioInput,
   FiltroOrdens,
+  FiltroOrdensPaginado,
+  PaginaOrdens,
+  SituacaoOrdens,
   FiltroPrestadores,
   HistoricoPrestador,
   Localizacao,
@@ -412,6 +415,49 @@ export async function listOrdens(f: FiltroOrdens = {}): Promise<Ordem[]> {
   }
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
   return api.get<Ordem[]>(`/ordens?${qs}`);
+}
+
+const SITUACOES_MOCK: Record<SituacaoOrdens, (o: Ordem) => boolean> = {
+  todos: () => true,
+  urgentes: (o) => o.urgencia === "URGENTE" && o.status !== "CONCLUIDO" && o.status !== "CANCELADO",
+  aguardando: (o) => o.status === "AGUARDANDO_APROVACAO",
+  recebendo: (o) => o.status === "ABERTO",
+  execucao: (o) => o.status === "EM_EXECUCAO",
+  encerrados: (o) => o.status === "CONCLUIDO" || o.status === "CANCELADO",
+};
+
+/** Lista paginada no servidor (tela "Ordens de serviço"). */
+/** Pagina no cliente uma lista completa (mock, ou API antiga que ainda devolve array). */
+function paginarLocal(base: Ordem[], f: FiltroOrdensPaginado): PaginaOrdens {
+  const { situacao = "todos", pagina, porPagina, categoriaId } = f;
+  const filtradas = base
+    .filter(SITUACOES_MOCK[situacao])
+    .filter((o) => !categoriaId || o.categorias.some((c) => c.id === categoriaId));
+  const contagens = Object.fromEntries(
+    (Object.keys(SITUACOES_MOCK) as SituacaoOrdens[]).map((k) => [k, base.filter(SITUACOES_MOCK[k]).length]),
+  ) as Record<SituacaoOrdens, number>;
+  const prontas = base.filter((o) => (o.status === "ABERTO" && o.totalPropostas > 0) || o.status === "AGUARDANDO_APROVACAO").length;
+  return {
+    itens: filtradas.slice((pagina - 1) * porPagina, pagina * porPagina),
+    total: filtradas.length,
+    pagina,
+    porPagina,
+    contagens: { ...contagens, prontas },
+  };
+}
+
+export async function listOrdensPaginada(f: FiltroOrdensPaginado): Promise<PaginaOrdens> {
+  if (IS_MOCK) {
+    const { busca, status, urgencia } = f;
+    return paginarLocal(await listOrdens({ busca, status, urgencia }), f);
+  }
+  const qs = new URLSearchParams(
+    Object.entries(f)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => [k, String(v)]),
+  );
+  const r = await api.get<PaginaOrdens | Ordem[]>(`/ordens?${qs}`);
+  return Array.isArray(r) ? paginarLocal(r, f) : r;
 }
 
 export async function getOrdem(id: string): Promise<Ordem> {

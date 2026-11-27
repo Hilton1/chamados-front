@@ -24,6 +24,13 @@ export interface SignUpFlow {
   google(): Promise<FlowResult>;
 }
 
+export interface RecuperarSenhaFlow {
+  enviarCodigo(email: string): Promise<FlowResult>;
+  reenviarCodigo(): Promise<FlowResult>;
+  verificarCodigo(codigo: string): Promise<FlowResult>;
+  novaSenha(senha: string): Promise<FlowResult>;
+}
+
 export type SignInClerk = ReturnType<typeof useSignIn>["signIn"];
 export type SignUpClerk = ReturnType<typeof useSignUp>["signUp"];
 export type Navegar = NonNullable<NonNullable<Parameters<SignInClerk["finalize"]>[0]>["navigate"]>;
@@ -253,6 +260,38 @@ function useClerkSignUpFlow(): SignUpFlow {
   };
 }
 
+function useClerkRecuperarSenhaFlow(): RecuperarSenhaFlow {
+  const { signIn } = useSignIn();
+  const navegarApos = useNavegarApos();
+  const nav = navegarApos("/");
+
+  return {
+    enviarCodigo: (email) =>
+      seguro("entrar", async () => {
+        const { error } = await signIn.create({ identifier: email });
+        if (error) return tratar(error, "entrar");
+        const r = await signIn.resetPasswordEmailCode.sendCode();
+        return r.error ? tratar(r.error, "entrar") : { proximo: "codigo" };
+      }),
+    reenviarCodigo: () =>
+      seguro("entrar", async () => {
+        const { error } = await signIn.resetPasswordEmailCode.sendCode();
+        return error ? tratar(error, "entrar") : {};
+      }),
+    verificarCodigo: (codigo) =>
+      seguro("entrar", async () => {
+        const { error } = await signIn.resetPasswordEmailCode.verifyCode({ code: codigo });
+        return error ? tratar(error, "entrar") : {};
+      }),
+    novaSenha: (senha) =>
+      seguro("entrar", async () => {
+        const { error } = await signIn.resetPasswordEmailCode.submitPassword({ password: senha, signOutOfOtherSessions: true });
+        if (error) return tratar(error, "entrar");
+        return asFlow(await continuarLogin(signIn, nav));
+      }),
+  };
+}
+
 // ───────────────────────── Mock ─────────────────────────
 
 function useMockFlow(): SignInFlow & SignUpFlow {
@@ -270,6 +309,20 @@ function useMockFlow(): SignInFlow & SignUpFlow {
   };
 }
 
+function useMockRecuperarSenhaFlow(): RecuperarSenhaFlow {
+  const router = useRouter();
+  return {
+    enviarCodigo: async () => ({ proximo: "codigo" }),
+    reenviarCodigo: async () => ({}),
+    verificarCodigo: async () => ({}),
+    novaSenha: async () => {
+      router.push("/");
+      return {};
+    },
+  };
+}
+
 // Escolha estável por build (IS_MOCK é constante), então a ordem dos hooks não muda entre renders.
 export const useSignInFlow: () => SignInFlow = IS_MOCK ? useMockFlow : useClerkSignInFlow;
 export const useSignUpFlow: () => SignUpFlow = IS_MOCK ? useMockFlow : useClerkSignUpFlow;
+export const useRecuperarSenhaFlow: () => RecuperarSenhaFlow = IS_MOCK ? useMockRecuperarSenhaFlow : useClerkRecuperarSenhaFlow;

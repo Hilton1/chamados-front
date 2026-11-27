@@ -120,6 +120,11 @@ export function SignInForm() {
         <Field label="Senha" htmlFor="senha" error={errors.senha?.message}>
           <PasswordInput id="senha" autoComplete="current-password" aria-invalid={!!errors.senha} {...register("senha")} />
         </Field>
+        <div className="-mt-1 text-right text-sm">
+          <Link href="/entrar/esqueci-senha" className="text-ink-soft underline underline-offset-2 hover:text-ink">
+            Esqueci minha senha
+          </Link>
+        </div>
         {/* Verificações anti-robô do Clerk (CAPTCHA e Protect) em fluxos customizados */}
         <div id="clerk-captcha" />
         <div id={PROTECT_CONTAINER_ID} />

@@ -20,6 +20,7 @@ import { toast } from "@/components/ui/toast";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { errosDeCampo, mensagemErro } from "@/lib/api";
 import { validarArquivo } from "@/lib/arquivos";
+import { comprimirImagens } from "@/lib/imagem";
 import { categoriasPermitidas, podeAbrirOrdem, podeAnexarFormulario } from "@/lib/perfil";
 import { useCategorias } from "@/lib/queries";
 import { createOrdem } from "@/lib/services";
@@ -54,6 +55,7 @@ export default function NovoOrdemPage() {
 
   const [passo, setPasso] = useState<1 | 2>(1);
   const [fotos, setFotos] = useState<File[]>([]);
+  const [preparandoFotos, setPreparandoFotos] = useState(false);
   const [formularios, setFormularios] = useState<File[]>([]);
   const [erroFotos, setErroFotos] = useState<string>();
   const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
@@ -101,11 +103,14 @@ export default function NovoOrdemPage() {
     meta: { erroInline: true },
   });
 
-  function adicionarFotos(lista: FileList | null) {
-    if (!lista) return;
+  async function adicionarFotos(lista: File[]) {
+    if (lista.length === 0) return;
+    setPreparandoFotos(true);
+    const escolhidas = await comprimirImagens(lista);
+    setPreparandoFotos(false);
     const problemas: string[] = [];
     const validas: File[] = [];
-    for (const f of Array.from(lista)) {
+    for (const f of escolhidas) {
       const problema = validarArquivo(f, "ABERTURA");
       if (problema) problemas.push(problema);
       else validas.push(f);
@@ -262,15 +267,16 @@ export default function NovoOrdemPage() {
             <p className="mb-2.5 text-sm font-medium">Fotos <span className="font-normal text-ink-soft">(opcional)</span></p>
             <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-card border border-dashed border-ink/30 bg-surface px-4 py-6 text-center transition-colors hover:bg-brand-50">
               <span className="grid size-10 place-items-center rounded-full bg-accent text-ink"><Camera className="size-5" aria-hidden /></span>
-              <span className="text-[15px] font-medium">Tirar ou escolher foto</span>
-              <span className="text-xs text-ink-soft">JPG ou PNG, até 5 MB cada (máx. {MAX_FOTOS})</span>
+              <span className="text-[15px] font-medium">{preparandoFotos ? "Preparando fotos…" : "Tirar ou escolher foto"}</span>
+              <span className="text-xs text-ink-soft">JPG ou PNG, máx. {MAX_FOTOS}. Fotos grandes são reduzidas automaticamente.</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png"
                 multiple
                 capture="environment"
+                disabled={preparandoFotos}
                 className="sr-only"
-                onChange={(e) => { adicionarFotos(e.target.files); e.target.value = ""; }}
+                onChange={(e) => { const l = e.target.files ? Array.from(e.target.files) : []; e.target.value = ""; void adicionarFotos(l); }}
               />
             </label>
             {erroFotos && <p role="alert" className="mt-2 text-sm text-urgent">{erroFotos}</p>}

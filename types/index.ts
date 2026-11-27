@@ -310,3 +310,21 @@ export interface FiltroOrdens {
   urgencia?: Urgencia;
   busca?: string;
 }
+
+/** Situações da lista de ordens de serviço (filtro e contagens feitos na API). */
+export type SituacaoOrdens = "todos" | "urgentes" | "aguardando" | "recebendo" | "execucao" | "encerrados";
+
+export interface FiltroOrdensPaginado extends FiltroOrdens {
+  situacao?: SituacaoOrdens;
+  pagina: number;
+  porPagina: number;
+}
+
+/** `GET /ordens?pagina=…`: uma página + contagens por situação (respeitam a busca). */
+export interface PaginaOrdens {
+  itens: Ordem[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  contagens: Record<SituacaoOrdens, number> & { prontas: number };
+}

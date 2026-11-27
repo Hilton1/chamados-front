@@ -12,23 +12,20 @@ import { Input, Select } from "@/components/ui/field";
 import { Paginacao } from "@/components/ui/paginacao";
 import { podeAbrirOrdem } from "@/lib/perfil";
 import { ErroConsulta } from "@/components/estado-erro";
-import { useCategorias, useOrdens } from "@/lib/queries";
+import { useCategorias, useOrdensPaginadas } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-import type { Ordem } from "@/types";
+import type { SituacaoOrdens as Situacao } from "@/types";
 
 const POR_PAGINA = 5;
 
-type Situacao = "todos" | "urgentes" | "aguardando" | "recebendo" | "execucao" | "encerrados";
-
-const ativo = (c: Ordem) => c.status !== "CONCLUIDO" && c.status !== "CANCELADO";
-
-const SITUACOES: { id: Situacao; rotulo: string; filtro: (c: Ordem) => boolean }[] = [
-  { id: "todos", rotulo: "Todas as situações", filtro: () => true },
-  { id: "urgentes", rotulo: "Urgentes", filtro: (c) => c.urgencia === "URGENTE" && ativo(c) },
-  { id: "aguardando", rotulo: "Aguardando aprovação", filtro: (c) => c.status === "AGUARDANDO_APROVACAO" },
-  { id: "recebendo", rotulo: "Recebendo propostas", filtro: (c) => c.status === "ABERTO" },
-  { id: "execucao", rotulo: "Em execução", filtro: (c) => c.status === "EM_EXECUCAO" },
-  { id: "encerrados", rotulo: "Encerradas", filtro: (c) => !ativo(c) },
+// Filtro, contagens e paginação são feitos na API (GET /ordens?pagina=…).
+const SITUACOES: { id: Situacao; rotulo: string }[] = [
+  { id: "todos", rotulo: "Todas as situações" },
+  { id: "urgentes", rotulo: "Urgentes" },
+  { id: "aguardando", rotulo: "Aguardando aprovação" },
+  { id: "recebendo", rotulo: "Recebendo propostas" },
+  { id: "execucao", rotulo: "Em execução" },
+  { id: "encerrados", rotulo: "Encerradas" },
 ];
 
 function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: string }) {
@@ -55,21 +52,29 @@ function OrdensConteudo() {
   const [situacao, setSituacao] = useState<Situacao>(SITUACOES.find((s) => s.id === params.get("aba"))?.id ?? "todos");
   const [categoriaId, setCategoriaId] = useState<string>();
   const buscaAdiada = useDeferredValue(busca);
-  const consulta = useOrdens({ busca: buscaAdiada });
-  const { data, isLoading, isPlaceholderData } = consulta;
 
   // A página volta para 1 sempre que algum filtro muda (sem efeito: a página vale só para a chave atual).
   const chave = `${buscaAdiada}|${situacao}|${categoriaId ?? ""}`;
   const [pg, setPg] = useState({ chave: "", n: 1 });
   const pagina = pg.chave === chave ? pg.n : 1;
 
-  const todos = data ?? [];
-  const filtro = SITUACOES.find((s) => s.id === situacao)!.filtro;
-  const visiveis = todos.filter(filtro).filter((c) => !categoriaId || c.categorias.some((x) => x.id === categoriaId));
-  const paginaAtual = visiveis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const consulta = useOrdensPaginadas({
+    busca: buscaAdiada.trim() || undefined,
+    situacao,
+    categoriaId,
+    pagina,
+    porPagina: POR_PAGINA,
+  });
+  const { data, isLoading, isPlaceholderData } = consulta;
+  const paginaAtual = data?.itens ?? [];
+  const contagens = data?.contagens;
 
-  const aguardando = todos.filter((c) => c.status === "ABERTO").length;
-  const prontos = todos.filter((c) => (c.status === "ABERTO" && c.totalPropostas > 0) || c.status === "AGUARDANDO_APROVACAO").length;
+  // Filtro removido deixou a página vazia (ex.: última ordem da página 3 mudou de situação): volta uma.
+  if (data && !isPlaceholderData && pagina > 1 && data.itens.length === 0 && data.total > 0)
+    setPg({ chave, n: Math.max(1, Math.ceil(data.total / POR_PAGINA)) });
+
+  const aguardando = contagens?.recebendo ?? 0;
+  const prontos = contagens?.prontas ?? 0;
   const categoriasUsadas = categorias.filter((c) => !c.interna || me.perfil === "ADMIN");
 
   return (
@@ -94,7 +99,7 @@ function OrdensConteudo() {
         </div>
         <Select value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)} aria-label="Situação" className="h-12 rounded-full px-5 sm:w-56">
           {SITUACOES.map((s) => (
-            <option key={s.id} value={s.id}>{s.rotulo}{s.id !== "todos" ? ` (${todos.filter(s.filtro).length})` : ""}</option>
+            <option key={s.id} value={s.id}>{s.rotulo}{s.id !== "todos" && contagens ? ` (${contagens[s.id]})` : ""}</option>
           ))}
         </Select>
       </div>
@@ -124,7 +129,7 @@ function OrdensConteudo() {
         )}
       </div>
 
-      <Paginacao pagina={pagina} total={visiveis.length} porPagina={POR_PAGINA} onChange={(n) => setPg({ chave, n })} />
+      <Paginacao pagina={pagina} total={data?.total ?? 0} porPagina={POR_PAGINA} onChange={(n) => setPg({ chave, n })} />
     </>
   );
 }

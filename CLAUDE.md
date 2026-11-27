@@ -56,7 +56,7 @@ Escolhida após 3 rodadas (a versão bege/serifada foi reprovada por parecer ant
 - **Formulários no celular:** campo em caixa, rótulo pequeno em cima e valor grande embaixo (`<Field box>`, QuintoAndar).
 - **Ação principal fixa no rodapé** no celular (`<BarraAcao>`), acima da barra de navegação: "Aprovar · R$ …", "Enviar proposta", "Continuar", "Falar no WhatsApp" (QuintoAndar).
 - **Confirmações em bottom sheet** no celular e janela centralizada no desktop (`<ConfirmButton>` sobre `<dialog>` nativo; Airbnb).
-- **Nova OS:** blocos de tipo de serviço com ícone, **seleção múltipla** (Uber/Thumbtack), urgência em controle segmentado, 2 passos.
+- **Nova ordem de serviço:** blocos de tipo de serviço com ícone, **seleção múltipla** (Uber/Thumbtack), urgência em controle segmentado, 2 passos.
 - **Cadastros:** linhas dentro de um cartão (`Linhas`, sem tabela), selo de situação (`Selo`), filtros em pílula (`Chip`), formulários em cartões com a coluna de ações à direita; edição curta em janela (`Dialogo`).
 - **Painel:** resumo em chips clicáveis que levam à lista já filtrada (`/ordens?aba=urgentes`), fila "Precisa de você agora" e avisos; sem faixa de KPIs.
 
@@ -86,12 +86,12 @@ Tudo com dados **mock** (a API ainda não existe). Fluxo validado de ponta a pon
 
 | Tela | Rota | Perfis |
 |---|---|---|
-| Entrar / Criar conta / Retorno do Google | `/entrar`, `/cadastro`, `/sso-callback` | público |
-| Autocadastro do prestador | `/cadastro/prestador` | conta Clerk sem cadastro |
+| Entrar / Criar conta / Esqueci minha senha / Retorno do Google | `/entrar`, `/cadastro`, `/entrar/esqueci-senha`, `/sso-callback` | público |
+| Autocadastro do prestador | `/cadastro/prestador` | conta Clerk sem cadastro (quem já tem cadastro volta para o início) |
 | Painel (chips de resumo, "Precisa de você agora"/"Esperando sua aprovação", coluna **Atenção** por perfil) | `/` | ADMIN, SINDICO, FISCAL, ZELADOR (prestador é redirecionado ao mural) |
-| Lista de OS (cards, busca, situação, tipo, paginação) | `/ordens` | idem |
-| Nova OS (2 passos; vários tipos; exigir NF; fotos; formulário) | `/ordens/nova` | idem (zelador: só tipos liberados; uso interno: só ADMIN) |
-| Detalhe da OS (andamento, aprovador, mapa, propostas, **nota fiscal**, **pagamento**, comprovação, histórico) | `/ordens/[id]` | idem |
+| Lista de ordens de serviço (cards, busca, situação, tipo, paginação na API) | `/ordens` | idem |
+| Nova ordem de serviço (2 passos; vários tipos; exigir NF; fotos; formulário) | `/ordens/nova` | idem (zelador: só tipos liberados; uso interno: só ADMIN) |
+| Detalhe da ordem de serviço (andamento, aprovador, mapa, propostas, **nota fiscal**, **pagamento**, comprovação, histórico) | `/ordens/[id]` | idem |
 | Comparar propostas (transferir / aprovar direto / aprovar e reprovar) | `/ordens/[id]/comparar` | ADMIN, SINDICO, aprovador |
 | Avaliar prestador | `/ordens/[id]/avaliar` | ADMIN, SINDICO, aprovador |
 | Mural, detalhe e proposta | `/mural`, `/mural/[id]` | PRESTADOR |
@@ -102,7 +102,7 @@ Tudo com dados **mock** (a API ainda não existe). Fluxo validado de ponta a pon
 
 Pendências conhecidas: ver [docs/fluxo.md §5](docs/fluxo.md#5-ainda-não-coberto-decidir-ou-fazer-depois).
 
-Ações na OS (regra em `acoesOrdem`, [lib/perfil.ts](lib/perfil.ts)). "Gestor" = ADMIN, SINDICO do condomínio ou o aprovador:
+Ações na ordem de serviço (regra em `acoesOrdem`, [lib/perfil.ts](lib/perfil.ts)). "Gestor" = ADMIN, SINDICO do condomínio ou o aprovador:
 - `ABERTO`: ADMIN **transfere para aprovação**; se a aprovadora do condomínio é a própria administradora, ADMIN **aprova direto**. Gestores cancelam.
 - `AGUARDANDO_APROVACAO`: o **aprovador** aprova (as demais propostas são recusadas de uma vez) ou **reprova** (motivo opcional; volta para `ABERTO`).
 - `EM_EXECUCAO`: WhatsApp; prestador anexa **nota fiscal** (obrigatória se `exigeNotaFiscal`); gestores **concluem anexando o comprovante de pagamento** (travado enquanto faltar a NF exigida).
@@ -130,7 +130,7 @@ components/
   admin/                      # condominio-form, pessoa-form (+ páginas de edição)
   mapa.tsx                    # embed OpenStreetMap (EXATA/APROXIMADA)
 lib/
-  use-acoes.ts                # mutações da OS (transferir, aprovar, reprovar, concluir, cancelar, avaliar)
+  use-acoes.ts                # mutações da ordem de serviço (transferir, aprovar, reprovar, concluir, cancelar, avaliar)
   contexto.ts                 # perfil ativo (uma conta, vários perfis) + header X-Perfil
   convite.ts                  # texto e link de WhatsApp do convite
   arquivos.ts                 # tipos/tamanho aceitos por tipo de anexo (espelha o CHECK do banco)
@@ -149,8 +149,8 @@ Mobile-first. Prestadores e fiscais usam o celular; a administradora usa o compu
 
 | Largura | Navegação | Conteúdo |
 |---|---|---|
-| `< md` (celular) | Barra superior + **barra inferior** com botão central "+" limão (nova OS) e **ação principal fixa** acima dela | Cards empilhados; propostas em **carrossel**; chips de categoria com rolagem horizontal |
-| `md` (tablet) | **Rail lateral só com ícones** | Card de OS em linha (valor e botão à direita); propostas em **grade** |
+| `< md` (celular) | Barra superior + **barra inferior** com botão central "+" limão (nova ordem de serviço) e **ação principal fixa** acima dela | Cards empilhados; propostas em **carrossel**; chips de categoria com rolagem horizontal |
+| `md` (tablet) | **Rail lateral só com ícones** | Card da ordem de serviço em linha (valor e botão à direita); propostas em **grade** |
 | `lg+` (desktop) | **Sidebar completa** | Painel com coluna lateral de avisos; detalhe com painel de andamento fixo; comparação com até 4 colunas |
 
 Regras: alvos de toque ≥ 44 px; campos com 16 px no celular (evita zoom do iOS); `viewport-fit=cover` + `env(safe-area-inset-*)` nas barras fixas; `min-h-dvh`; testar em 390, 820 e 1366 px de largura.
@@ -158,7 +158,7 @@ Regras: alvos de toque ≥ 44 px; campos com 16 px no celular (evita zoom do iOS
 ## 7. Regras de UX vindas da entrevista
 
 - **Urgente = imediato:** selo vermelho "Urgente", borda lateral e ordenação no topo.
-- **Foto é opcional**, com incentivo no passo 2 da nova OS. Validação no cliente: JPG/PNG, até 5 MB, máx. 6.
+- **Foto é opcional**, com incentivo no passo 2 da nova ordem de serviço. Validação no cliente: JPG/PNG, até 5 MB, máx. 6. Fotos grandes são **reduzidas no navegador** antes do envio (JPEG, até 1920 px, [lib/imagem.ts](lib/imagem.ts)), em todo upload de imagem.
 - **Disponibilidade** obrigatória e visível na proposta e na comparação.
 - **Menos de 3 propostas:** aviso no painel, no card da lista ("faltam N para o mínimo"), no detalhe e na tela de comparar.
 - **Comparação** em cartões, com selos de melhor custo, mais rápido e melhor nota; prestador sem avaliações recebe o selo "Sem histórico".
@@ -166,7 +166,7 @@ Regras: alvos de toque ≥ 44 px; campos com 16 px no celular (evita zoom do iOS
 - **Comprovação** (fotos/PDF, até 5 MB) é opcional e só existe para o prestador aprovado.
 - **Formulário para o prestador** (feedback do professor): ADMIN/SINDICO/FISCAL anexam no passo 2 (PDF/DOCX/XLSX, máx. 3). O prestador baixa na caixa da proposta e **só envia a proposta com o arquivo preenchido**; a administradora e o síndico veem o arquivo devolvido em cada cartão da comparação.
 - **Reprovar** só a proposta transferida; aprovar dispensa reprovar uma por uma.
-- **Nota fiscal:** quem abre decide se a OS exige. Mural mostra o selo "Exige nota fiscal"; o prestador aprovado anexa em `/propostas/[id]`; a conclusão trava até lá.
+- **Nota fiscal:** quem abre decide se a ordem de serviço exige. Mural mostra o selo "Exige nota fiscal"; o prestador aprovado anexa em `/propostas/[id]`; a conclusão trava até lá.
 - **Comprovante de pagamento** é obrigatório para concluir (anexado no diálogo de conclusão) e fica visível para o prestador.
 - **Soft delete** em tudo: pessoa, prestador, condomínio e tipo de serviço são desativados, nunca apagados.
 - Ações irreversíveis (aprovar, reprovar, cancelar, concluir) pedem confirmação em bottom sheet (`ConfirmButton`, com `extra` para campos como o motivo).
@@ -213,7 +213,7 @@ Notificações push/e-mail/SMS, login por celular, **fila offline**, "pedir ajus
 
 ## 12. Premissas a confirmar com a PO
 
-1. Prazo padrão de propostas em OS **urgente** (a tela oferece 1/2/4/8 h, padrão 2 h).
+1. Prazo padrão de propostas em ordem de serviço **urgente** (a tela oferece 1/2/4/8 h, padrão 2 h).
 2. Avaliador: síndico **ou** admin em nome do condomínio.
 3. Aprovador pode aprovar direto de `ABERTO`, sem transferência da admin? (hoje: só quando a aprovadora é a própria administradora.)
 4. Comprovação depois da conclusão: hoje o prestador ainda pode enviar em `CONCLUIDO`. Manter?
