@@ -7,6 +7,7 @@ import { ListaArquivos } from "@/components/ordem/arquivos";
 import { EnviarComprovacao } from "@/components/ordem/comprovacoes";
 import { LinhaDoTempo } from "@/components/ordem/linha-do-tempo";
 import { Mapa } from "@/components/mapa";
+import { FotosOrdem } from "@/components/ordem/fotos-ordem";
 import { ErroConsulta } from "@/components/estado-erro";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, EmptyState, SkeletonDetalhe } from "@/components/ui/card";
@@ -96,6 +97,7 @@ export function ServicoPrestador({ id }: { id: string }) {
             <CardHeader title="O que precisa ser feito" />
             <CardBody>
               <p className="whitespace-pre-line leading-relaxed">{c.descricao}</p>
+              <FotosOrdem fotos={c.fotos} className="mt-4" />
             </CardBody>
           </Card>
 

@@ -112,7 +112,11 @@ function Acoes({ c, ir }: { c: Ordem; ir: ReturnType<typeof useAcoes> }) {
               variant="dangerOutline"
               className="w-full"
               confirmTitle="Cancelar esta ordem de serviço?"
-              confirmText="Os prestadores deixam de ver a ordem de serviço e as propostas são encerradas."
+              confirmText={
+                c.status === "EM_EXECUCAO"
+                  ? `O serviço já foi aprovado${aceita ? ` para ${aceita.prestador.razaoSocial}` : ""}. O prestador vai ver a ordem de serviço como cancelada; avise também pelo WhatsApp.`
+                  : "Os prestadores deixam de ver a ordem de serviço no mural e as propostas enviadas são encerradas."
+              }
               confirmLabel="Sim, cancelar ordem de serviço"
               onConfirm={() => ir.cancelar.mutate()}
               loading={ir.cancelar.isPending}
@@ -212,11 +216,15 @@ export function OrdemDetalhe({ id }: { id: string }) {
                 <p className="text-sm text-ink-soft">Nenhuma proposta ainda. Os prestadores desses tipos de serviço já veem esta ordem de serviço no mural.</p>
               ) : (
                 <div className="space-y-4">
-                  {c.status === "ABERTO" && c.propostas.length < 3 && (
-                    <p role="status" className="rounded-control bg-st-espera/10 px-3.5 py-2.5 text-sm text-st-espera">
-                      Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta ordem de serviço tem <span className="font-num">{c.propostas.length}</span>.
-                    </p>
-                  )}
+                  {(() => {
+                    // Conta só as que ainda estão na disputa (reprovadas e canceladas não ajudam a decidir).
+                    const emDisputa = c.propostas.filter((p) => p.status === "ENVIADA" || p.status === "TRANSFERIDA").length;
+                    return c.status === "ABERTO" && emDisputa < 3 ? (
+                      <p role="status" className="rounded-control bg-st-espera/10 px-3.5 py-2.5 text-sm text-st-espera">
+                        Recomendamos <strong>pelo menos 3 propostas</strong> antes de decidir. Esta ordem de serviço tem <span className="font-num">{emDisputa}</span> em disputa.
+                      </p>
+                    ) : null;
+                  })()}
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex gap-8">
                       {(() => {
