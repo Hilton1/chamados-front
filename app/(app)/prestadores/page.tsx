@@ -55,7 +55,7 @@ function PrestadoresConteudo() {
         <Busca valor={busca} onChange={setBusca} placeholder="Buscar por nome ou CPF/CNPJ" />
         <Select aria-label="Tipo de serviço" value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
           <option value="">Todos os tipos de serviço</option>
-          {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          {categorias.filter((c) => admin || (c.ativa && !c.interna)).map((c) => <option key={c.id} value={c.id}>{c.nome}{c.ativa ? "" : " (inativo)"}</option>)}
         </Select>
       </div>
       {admin && (
