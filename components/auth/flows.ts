@@ -209,14 +209,29 @@ function useClerkSignInFlow(): SignInFlow {
       }),
     google: () =>
       seguro("entrar", async () => {
-        const { error } = await signIn.sso({
-          strategy: "oauth_google",
-          redirectUrl: "/",
-          redirectCallbackUrl: "/sso-callback",
-        });
-        return error ? tratar(error, "entrar") : {};
+        const error = await irParaGoogle(signIn);
+        return error ? tratar(error, "entrar") : semRedirecionar();
       }),
   };
+}
+
+const SSO = { strategy: "oauth_google", redirectUrl: "/", redirectCallbackUrl: "/sso-callback" } as const;
+
+/**
+ * Leva ao Google. Antes, descarta a tentativa anterior guardada no navegador: uma ida ao Google
+ * que voltou sem concluir (ex.: conta Google sem cadastro, status "transferable") faz o clerk-js
+ * ignorar o próximo `sso()` em silêncio, sem requisição, sem erro e sem redirecionar.
+ */
+export async function irParaGoogle(recurso: SignInClerk | SignUpClerk): Promise<unknown> {
+  if (recurso.id) await recurso.reset();
+  const { error } = await recurso.sso(SSO);
+  return error;
+}
+
+/** O `sso()` deveria ter saído da página; se em 8 s ainda estamos aqui, devolve um erro em vez de girar para sempre. */
+async function semRedirecionar(): Promise<FlowResult> {
+  await new Promise((r) => setTimeout(r, 8000));
+  return { erro: "Não conseguimos abrir o Google. Recarregue a página e tente de novo, ou entre com e-mail e senha." };
 }
 
 function useClerkSignUpFlow(): SignUpFlow {
@@ -250,12 +265,8 @@ function useClerkSignUpFlow(): SignUpFlow {
       }),
     google: () =>
       seguro("cadastro", async () => {
-        const { error } = await signUp.sso({
-          strategy: "oauth_google",
-          redirectUrl: "/",
-          redirectCallbackUrl: "/sso-callback",
-        });
-        return error ? tratar(error, "cadastro") : {};
+        const error = await irParaGoogle(signUp);
+        return error ? tratar(error, "cadastro") : semRedirecionar();
       }),
   };
 }

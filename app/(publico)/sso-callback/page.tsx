@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ERRO_GENERICO, jaConectado, mensagemClerk, temCodigo } from "@/components/auth/clerk-errors";
-import { continuarCadastro, continuarLogin, useNavegarApos, type Passo } from "@/components/auth/flows";
+import { continuarCadastro, continuarLogin, irParaGoogle, useNavegarApos, type Passo } from "@/components/auth/flows";
 import { AuthHeading, CodeStep, FormError, PasswordInput } from "@/components/auth/parts";
 import { PROTECT_CONTAINER_ID } from "@/components/auth/protect";
 import { Button } from "@/components/ui/button";
@@ -122,7 +122,7 @@ function CallbackClerk() {
   const tentarDeNovo = async () => {
     setTentandoDeNovo(true);
     try {
-      const { error } = await signIn.sso({ strategy: "oauth_google", redirectUrl: "/", redirectCallbackUrl: "/sso-callback" });
+      const error = await irParaGoogle(signIn);
       if (error) {
         falhar("tentar novamente", error);
         setTentandoDeNovo(false);
